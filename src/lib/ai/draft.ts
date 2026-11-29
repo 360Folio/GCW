@@ -9,7 +9,7 @@ import { slugify } from "@/lib/editorial";
 import { articleText, safeFetch } from "@/lib/safe-fetch";
 import { citeSources } from "./cite";
 import { checkClaim } from "./claim-check";
-import { getModel } from "./config";
+import { getModel, replyLayout } from "./config";
 
 /*
  * Turns one Incoming group into a story draft, only when the editor clicks
@@ -70,7 +70,7 @@ export async function draftStoryFromGroup(groupId: string): Promise<{ storyId: s
   for (const it of items) if (!picked.some((p) => p.feedId === it.feedId) && picked.length < MAX_SOURCES) picked.push(it);
   if (!picked.length) throw new DraftProblem("This group has no items left to draft from.");
 
-  const { model } = await getModel();
+  const { model, settings } = await getModel();
 
   // Read each article; fall back to the feed's summary if the page can't be read.
   const inputs: SourceInput[] = await Promise.all(
@@ -95,7 +95,7 @@ export async function draftStoryFromGroup(groupId: string): Promise<{ storyId: s
   const { output } = await generateText({
     model,
     system: SYSTEM,
-    prompt,
+    prompt: prompt + replyLayout(settings, DraftSchema),
     output: Output.object({ schema: DraftSchema }),
     maxOutputTokens: 16000,
     abortSignal: AbortSignal.timeout(240_000),

@@ -4,9 +4,11 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { LanguageModel } from "ai";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/db";
 import { appSettings } from "@/db/schema";
 import { unseal } from "@/lib/secret-box";
+import { routerFetch } from "./router-fetch";
 
 /*
  * The AI connection the editor sets on the Settings page: Claude, OpenAI, or
@@ -92,16 +94,26 @@ export async function getModel(): Promise<{ model: LanguageModel; settings: Stor
           name: "router",
           baseURL: settings.baseUrl,
           apiKey: apiKey ?? undefined,
+          fetch: routerFetch,
         })(settings.model),
         settings,
       };
   }
 }
 
+/**
+ * Routers only get "answer in JSON" from the AI library, not the layout of the
+ * answer, so for a router the layout is written into the prompt as well.
+ */
+export function replyLayout(settings: StoredAiSettings, schema: z.ZodType): string {
+  if (settings.provider !== "openai_compatible") return "";
+  return `\n\nAnswer with only one JSON object (no code fences, no other text) that follows this JSON Schema:\n${JSON.stringify(z.toJSONSchema(schema))}`;
+}
+
 /** A message the editor can act on, from whatever the AI call threw. */
 export function explainAiError(error: unknown): string {
   if (error instanceof AiNotReady) return error.message;
-  const e = error as { statusCode?: number; message?: string; name?: string; cause?: { code?: string } };
+  const e = error as { statusCode?: number; message?: string; name?: string; cause?: { code?: string }; responseBody?: string };
   switch (e?.statusCode) {
     case 400:
       return `The AI service refused the request: ${short(e.message)}`;
@@ -118,6 +130,11 @@ export function explainAiError(error: unknown): string {
   if (e?.name === "AbortError" || e?.name === "TimeoutError") return "The AI took too long to answer. Try again.";
   if (e?.name?.includes("NoObjectGenerated") || e?.name?.includes("JSONParse") || e?.name?.includes("TypeValidation")) {
     return "The AI's answer wasn't in the expected format. Try again, or pick a stronger model on the Settings page.";
+  }
+  if (/Invalid JSON response/i.test(e?.message ?? "")) {
+    // Show the start of what came back, so a wrong address or a tunnel page is easy to spot.
+    const got = short((e.responseBody ?? "").replace(/<[^>]+>/g, " ")).slice(0, 160);
+    return `The AI service answered with something that isn’t an AI reply. Check the router address and model name. It sent: “${got || "nothing"}”`;
   }
   if (e?.cause?.code || /fetch failed|ECONN|ENOTFOUND/i.test(e?.message ?? "")) {
     return "Couldn't reach the AI service. Check the router address and that the server can reach it.";

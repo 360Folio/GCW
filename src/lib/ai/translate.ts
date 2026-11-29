@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { storyTranslations } from "@/db/schema";
-import { getModel } from "./config";
+import { getModel, replyLayout } from "./config";
 
 /*
  * Translates a story's English text into Urdu when the editor clicks
@@ -36,11 +36,11 @@ export async function translateStoryToUrdu(storyId: string, { replaceDraft = fal
   if (ur?.status === "approved") throw new TranslateProblem("The Urdu text is already approved. Move it back to draft first if you want to replace it.");
   if (ur && !replaceDraft) throw new TranslateProblem("Tick the box to replace the current Urdu draft.");
 
-  const { model } = await getModel();
+  const { model, settings } = await getModel();
   const { output } = await generateText({
     model,
     system: SYSTEM,
-    prompt: `Translate this story into Urdu.\n\n<title>${en.title}</title>\n<summary>${en.summary ?? ""}</summary>\n<body>\n${en.body}\n</body>`,
+    prompt: `Translate this story into Urdu.\n\n<title>${en.title}</title>\n<summary>${en.summary ?? ""}</summary>\n<body>\n${en.body}\n</body>` + replyLayout(settings, UrduSchema),
     output: Output.object({ schema: UrduSchema }),
     maxOutputTokens: 16000,
     abortSignal: AbortSignal.timeout(240_000),
