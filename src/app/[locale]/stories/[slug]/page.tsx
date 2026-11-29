@@ -8,6 +8,7 @@ import { StoryMarkdown } from "@/components/story-markdown";
 import type { Locale } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
 import { formatDate, readingMinutes } from "@/lib/format";
+import { SHARE_IMAGE } from "@/lib/brand";
 import { getStory } from "@/lib/public-data";
 
 type Props = PageProps<"/[locale]/stories/[slug]">;
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: story.seoTitle ?? story.title,
     description,
     alternates: { canonical: `/${locale}/stories/${slug}`, languages },
-    openGraph: { type: "article", title: story.title, description, publishedTime: story.publishedAt },
+    openGraph: { type: "article", title: story.title, description, publishedTime: story.publishedAt, images: [SHARE_IMAGE] },
   };
 }
 

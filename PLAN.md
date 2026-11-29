@@ -74,7 +74,8 @@ Each phase ends with something working that you can see.
 
 **Phase 2: Newsroom pipeline**
 - **Done: the editor.** Review inbox, story editor (English and Urdu text, sources, fact-check claims), publishing rules (English approved, every claim checked, at least one source; a flagged claim takes a live story off the site), scheduling, conflicts, sections, map events with a click-to-place map, and the activity log of who did what and when.
-- **Next: automation.** Source intake and grouping, AI drafts and AI fact-check flags, feeding the same inbox. Needs the AI provider and the source list (see Open decisions).
+- **Done: intake and AI help.** Trusted feeds (add any RSS/Atom link; a suggested starter list), hourly and on-demand checking, reports grouped by event in **Incoming**, and **Draft with AI** / **Translate to Urdu with AI** buttons. The AI runs only when the editor clicks; drafts arrive in review with every claim checked against a quote from its source (unbacked claims and numbers not in the source are flagged). AI connection on the Settings page: Claude, OpenAI or any OpenAI-compatible router (9router, OpenRouter), key stored encrypted.
+- **Still to do in Phase 2:** the "current facts" sheet for the fact-check (who holds which office).
 
 **Phase 3: Interactive**
 - Conflict hub pages, with an explainer, a timeline and key figures.
@@ -94,7 +95,7 @@ Each phase ends with something working that you can see.
 
 ## Open decisions (needed by the phase shown)
 
-- **AI provider** (Phase 2): Claude, another model, or a router. The code supports any of them.
+- **AI provider** (Phase 2): decided: switchable in Settings (Claude, OpenAI, or an OpenAI-compatible router).
 - **Donation processor** (Phase 5): Stripe isn't available to businesses registered in Pakistan. Depending on where you're registered, the options include Patreon, Buy Me a Coffee, Paddle or Lemon Squeezy.
 - **Map data source** (Phase 3): your own stories plus GDELT is free. ACLED's licence needs checking for an ad-supported site.
-- **Source list** (Phase 2): which outlets and feeds you trust.
+- **Source list** (Phase 2): decided: the editor adds feeds on the Feeds page, starting from the suggested list.

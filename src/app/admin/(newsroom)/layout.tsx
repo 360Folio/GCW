@@ -4,11 +4,14 @@ import { SignOutButton } from "../_ui/sign-out-button";
 
 const NAV = [
   ["/admin", "Inbox"],
+  ["/admin/intake", "Incoming"],
   ["/admin/stories", "Stories"],
   ["/admin/conflicts", "Conflicts"],
   ["/admin/topics", "Sections"],
   ["/admin/map", "Map events"],
+  ["/admin/feeds", "Feeds"],
   ["/admin/activity", "Activity"],
+  ["/admin/settings", "Settings"],
 ] as const;
 
 export default function NewsroomLayout({ children }: LayoutProps<"/admin">) {
@@ -16,7 +19,9 @@ export default function NewsroomLayout({ children }: LayoutProps<"/admin">) {
     <div className="min-h-screen">
       <header className="border-b border-neutral-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
-          <Link href="/admin" className="font-semibold">
+          <Link href="/admin" className="flex items-center gap-2 font-semibold">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/gcw-badge-96.webp" alt="" width={28} height={28} className="size-7" />
             GCW Newsroom
           </Link>
           <nav aria-label="Newsroom" className="order-last w-full sm:order-none sm:w-auto">

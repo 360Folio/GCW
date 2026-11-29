@@ -7,7 +7,13 @@ import * as schema from "./schema";
  * One connection pool per server process, created on first use so that
  * builds and pages that don't touch the database never need DATABASE_URL.
  */
-const globalForDb = globalThis as unknown as { gcwDb?: MySql2Database<typeof schema> };
+const globalForDb = globalThis as unknown as { gcwDb?: MySql2Database<typeof schema>; gcwPool?: mysql.Pool };
+
+/** The raw connection pool, for the rare query that needs one connection (locks). */
+export function getPool(): mysql.Pool {
+  getDb();
+  return globalForDb.gcwPool!;
+}
 
 export function getDb(): MySql2Database<typeof schema> {
   if (globalForDb.gcwDb) return globalForDb.gcwDb;
@@ -23,6 +29,7 @@ export function getDb(): MySql2Database<typeof schema> {
     ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: true } : undefined,
   });
 
+  globalForDb.gcwPool = pool;
   globalForDb.gcwDb = drizzle({ client: pool, schema, mode: "default", casing: "snake_case" });
   return globalForDb.gcwDb;
 }

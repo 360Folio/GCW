@@ -7,6 +7,7 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { localeDirection, routing } from "@/i18n/routing";
+import { SHARE_IMAGE } from "@/lib/brand";
 import "../globals.css";
 
 // Broadsheet type: a newspaper serif for reading, a plain sans for labels,
@@ -37,6 +38,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: t("name"), template: `%s · ${t("name")}` },
     description: t("description"),
     alternates: { languages: { en: "/en", ur: "/ur" } },
+    openGraph: { siteName: t("name"), images: [SHARE_IMAGE] },
+    twitter: { card: "summary_large_image", images: [SHARE_IMAGE] },
   };
 }
 

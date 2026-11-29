@@ -14,11 +14,14 @@ export function ActionForm({
   children,
   className,
   resetOnSuccess = false,
+  pendingText = "Saving…",
 }: {
   action: (fd: FormData) => Promise<ActionResult | void>;
   children: ReactNode;
   className?: string;
   resetOnSuccess?: boolean;
+  /** Shown while the action runs, e.g. for slow AI calls. */
+  pendingText?: string;
 }) {
   const [pending, startTransition] = useTransition();
   const [result, setResult] = useState<ActionResult | null>(null);
@@ -49,7 +52,7 @@ export function ActionForm({
         aria-live="polite"
         className={`text-sm empty:hidden ${result?.ok ? "text-green-700" : "text-red-700"}`}
       >
-        {pending ? <span className="text-neutral-500">Saving…</span> : result?.message}
+        {pending ? <span className="text-neutral-500">{pendingText}</span> : result?.message}
       </p>
     </form>
   );

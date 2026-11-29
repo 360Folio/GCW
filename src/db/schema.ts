@@ -304,6 +304,78 @@ export const mapEvents = mysqlTable(
 );
 
 // ---------------------------------------------------------------------------
+// Intake: trusted RSS/Atom feeds, the items they bring in, and items about
+// the same event grouped together. The AI drafts a story from a group only
+// when the editor asks.
+
+export const feeds = mysqlTable(
+  "feeds",
+  {
+    id: id(),
+    url: varchar({ length: 2048 }).notNull(),
+    urlHash: varchar({ length: 64 }).notNull().unique(), // sha256 of the URL (URLs are too long to index)
+    name: varchar({ length: 200 }).notNull(),
+    siteUrl: varchar({ length: 2048 }),
+    active: boolean().notNull().default(true),
+    lastCheckedAt: datetime({ mode: "date", fsp: 3 }),
+    lastOkAt: datetime({ mode: "date", fsp: 3 }),
+    lastError: text(),
+    failures: int().notNull().default(0), // in a row
+    etag: varchar({ length: 255 }),
+    lastModified: varchar({ length: 100 }),
+    createdAt: createdAt(),
+  },
+);
+
+export const GROUP_STATUS = ["new", "drafted", "dismissed"] as const;
+
+export const intakeGroups = mysqlTable(
+  "intake_groups",
+  {
+    id: id(),
+    title: varchar({ length: 500 }).notNull(), // from the first item
+    keywords: json().$type<string[]>().notNull(), // used to match later items
+    itemCount: int().notNull().default(0),
+    latestAt: datetime({ mode: "date", fsp: 3 }).notNull(),
+    status: mysqlEnum(GROUP_STATUS).notNull().default("new"),
+    storyId: fk().references(() => stories.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("intake_groups_status_idx").on(t.status, t.latestAt)],
+);
+
+export const feedItems = mysqlTable(
+  "feed_items",
+  {
+    id: id(),
+    feedId: fk()
+      .notNull()
+      .references(() => feeds.id, { onDelete: "cascade" }),
+    guidHash: varchar({ length: 64 }).notNull(),
+    url: varchar({ length: 2048 }).notNull(),
+    title: varchar({ length: 500 }).notNull(),
+    summary: text(),
+    publishedAt: datetime({ mode: "date", fsp: 3 }).notNull(),
+    groupId: fk().references(() => intakeGroups.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("feed_items_feed_guid_uq").on(t.feedId, t.guidHash),
+    index("feed_items_group_idx").on(t.groupId),
+    index("feed_items_published_idx").on(t.publishedAt),
+  ],
+);
+
+/** Small site-wide settings, e.g. the AI connection (key stored encrypted). */
+export const appSettings = mysqlTable("app_settings", {
+  key: varchar({ length: 64 }).primaryKey(),
+  value: json().$type<Record<string, unknown>>().notNull(),
+  updatedBy: fk().references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+});
+
+// ---------------------------------------------------------------------------
 // Email alerts and digest (double opt-in)
 
 export const subscribers = mysqlTable(

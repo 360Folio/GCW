@@ -28,8 +28,14 @@ because another MariaDB (360Atlas) already uses 3306.
 - `src/app/globals.css` - the Broadsheet design tokens and type
 - `src/app/admin/` - newsroom: login, two-factor setup, review inbox, story editor
   (text in both languages, sources, fact-check claims, publish), conflicts, sections,
-  map events and the activity log. Actions are in `src/app/admin/actions/`.
+  map events, the activity log, trusted feeds, Incoming and AI settings. Actions are in
+  `src/app/admin/actions/`.
 - `src/lib/admin-data.ts` - newsroom reads; `src/lib/editorial.ts` - publish rules
+- `src/lib/feeds/` - reads RSS/Atom feeds and groups reports about the same event;
+  `src/lib/safe-fetch.ts` fetches from the web (blocks the server's own network)
+- `src/lib/ai/` - AI connection (Claude, OpenAI or an OpenAI-compatible router; key stored
+  encrypted), drafting from a group, the claim check, Urdu translation. The AI only runs
+  when the editor clicks, and never publishes.
 - `src/db/schema.ts` - database tables; `npm run db:generate` after changes
 - `src/lib/auth.ts` - login (Better Auth): single editor, two-factor required
 - `messages/` - interface text in English and Urdu
@@ -38,7 +44,7 @@ because another MariaDB (360Atlas) already uses 3306.
 
 ```powershell
 npm run lint
-npm run test:unit   # publish rules, slugs, dates
+npm run test:unit   # publish rules, slugs, dates, feed reading, grouping, claim check
 npm run build
 npm run test:e2e    # with the site running: routing, login flow, newsroom pages
                     # set GCW_TEST_SAMPLE_CONTENT=1 after db:seed-sample to test the public pages
@@ -56,3 +62,13 @@ Hostinger Node.js app with build command `npm run build` and start command
 To upload by zip instead of GitHub: `.\scripts\package-release.ps1`.
 
 Health check: `/api/health`.
+
+Feeds are checked when the editor presses **Check feeds now** in Incoming, and by a
+cron job (hPanel > Advanced > Cron Jobs), for example hourly:
+
+```
+curl -fsS -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" https://globalconflictwatch.com/api/jobs/fetch-feeds
+```
+
+`CRON_SECRET` (32+ characters) must be set in the app's environment variables. The job
+only reads feeds; it never calls the AI or publishes.

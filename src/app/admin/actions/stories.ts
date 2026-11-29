@@ -16,6 +16,8 @@ import {
   text,
   type ActionResult,
 } from "@/lib/admin-guard";
+import { explainAiError } from "@/lib/ai/config";
+import { translateStoryToUrdu, TranslateProblem } from "@/lib/ai/translate";
 import { isHttpUrl, parseUtcInput, publishBlockers, slugify, SLUG_PATTERN } from "@/lib/editorial";
 
 /*
@@ -422,4 +424,23 @@ export async function updateClaim(storyId: string, claimId: string, fd: FormData
   refreshPublic({ slugs: [story.slug] });
   if (pulled) return done("Flagged. The story is off the site until every flag is resolved.");
   return done({ supported: "Marked as backed by the source.", resolve: "Marked as resolved.", flag: "Flagged for checking." }[intent]!);
+}
+
+// ---------------------------------------------------------------------------
+// AI help
+
+/** Writes (or replaces) the Urdu draft with an AI translation of the English. */
+export async function translateUrduWithAi(storyId: string, fd: FormData): Promise<ActionResult> {
+  const { log } = await guard();
+  const story = await loadStory(storyId);
+  if (!story) return fail("This story no longer exists.");
+  try {
+    await translateStoryToUrdu(storyId, { replaceDraft: checked(fd, "confirm") });
+  } catch (error) {
+    if (error instanceof TranslateProblem) return fail(error.message);
+    return fail(explainAiError(error));
+  }
+  await log({ action: "translation.ai_ur", entityType: "story", entityId: storyId });
+  refreshPublic({ slugs: [story.slug] });
+  return done("Urdu draft written by the AI. Read it, correct it, then approve it.");
 }

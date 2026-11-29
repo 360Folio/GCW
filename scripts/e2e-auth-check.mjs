@@ -137,7 +137,7 @@ html = await (await req("/admin")).text();
 check("inbox shows the review queue", html.includes("Review inbox") && html.includes("Waiting for review"));
 html = await (await req("/admin/stories/new")).text();
 check("new story form opens", html.includes("Create draft"));
-for (const [path, text] of [["/admin/conflicts", "Conflicts"], ["/admin/topics", "Add a section"], ["/admin/map", "Map events"], ["/admin/activity", "Signed in"]]) {
+for (const [path, text] of [["/admin/conflicts", "Conflicts"], ["/admin/topics", "Add a section"], ["/admin/map", "Map events"], ["/admin/activity", "Signed in"], ["/admin/intake", "Check feeds now"], ["/admin/feeds", "Suggested feeds"], ["/admin/settings", "AI connection"]]) {
   html = await (await req(path)).text();
   check(`${path} opens`, html.includes(text));
 }
@@ -165,6 +165,8 @@ for (let i = 0; i < 7; i++) {
 check("repeated wrong passwords are rate-limited", limited);
 html = await (await req("/admin/stories")).text();
 check("newsroom pages need a login", html.includes("/admin/login") && !html.includes("Fact-check"));
+r = await fetch(BASE + "/api/jobs/fetch-feeds", { method: "POST", headers: { authorization: "Bearer wrong-secret" } });
+check("feed job refuses a wrong secret", r.status === 401, String(r.status));
 
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
 process.exit(failures ? 1 : 0);

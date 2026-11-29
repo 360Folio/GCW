@@ -7,6 +7,7 @@ import {
   changeStoryStatus,
   deleteStory,
   setTranslationStatus,
+  translateUrduWithAi,
   updateClaim,
   updateSource,
   updateStorySettings,
@@ -22,12 +23,14 @@ import { Badge, btn, btnDanger, btnPrimary, Card, ConfirmDelete, Empty, Field, i
 
 export const metadata: Metadata = { title: "Edit story" };
 
-export default async function StoryEditorPage({ params }: PageProps<"/admin/stories/[id]">) {
+export default async function StoryEditorPage({ params, searchParams }: PageProps<"/admin/stories/[id]">) {
   await requireAdmin();
   const { id } = await params;
+  const justDrafted = (await searchParams).drafted === "1";
   const [data, options] = await Promise.all([getStoryForEditor(id), taxonomyOptions()]);
   if (!data) notFound();
   const { story, en, ur } = data;
+  const flaggedNow = data.claims.filter((c) => c.status === "flagged").length;
   const liveEn = story.status === "published" && !story.scheduled && en?.status === "approved";
   const liveUr = story.status === "published" && !story.scheduled && ur?.status === "approved";
 
@@ -56,6 +59,16 @@ export default async function StoryEditorPage({ params }: PageProps<"/admin/stor
       >
         {en?.title ?? ur?.title ?? story.slug}
       </PageTitle>
+
+      {justDrafted ? (
+        <p role="status" className="mb-6 rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          The AI wrote this draft from the sources below.{" "}
+          {flaggedNow
+            ? `${flaggedNow} claim${flaggedNow === 1 ? " needs" : "s need"} checking before it can be published. `
+            : ""}
+          Read the English against the sources, fix anything wrong, then approve it.
+        </p>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
@@ -278,6 +291,24 @@ function Texts({ data }: { data: StoryEditorData }) {
           </li>
         ))}
       </ul>
+      {data.en && data.ur?.status !== "approved" ? (
+        <ActionForm
+          action={translateUrduWithAi.bind(null, story.id)}
+          pendingText="Translating… this can take a minute."
+          className="mt-4 space-y-2 border-t border-neutral-100 pt-4"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <button className={btn}>{data.ur ? "Replace Urdu with an AI translation" : "Translate to Urdu with AI"}</button>
+            {data.ur ? (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="confirm" className="size-4" />
+                Yes, replace the current Urdu draft
+              </label>
+            ) : null}
+          </div>
+          <p className="text-xs text-neutral-500">The translation is saved as an Urdu draft. It appears on the site only after you approve it.</p>
+        </ActionForm>
+      ) : null}
     </Card>
   );
 }

@@ -32,8 +32,21 @@ export async function SiteHeader() {
         </Suspense>
       </div>
       <div className="rule-double border-t border-ink py-4 text-center">
-        <Link href="/" className="inline-block no-underline">
-          <span className="block text-[clamp(2.1rem,6.5vw,4.5rem)] leading-none font-bold tracking-[-0.01em]">
+        <Link href="/" className="inline-flex items-center justify-center gap-[clamp(0.6rem,2vw,1.25rem)] no-underline">
+          {/* The badge is decoration next to the name, so screen readers read the name once.
+              The files are already made at 96/192/288 px, so next/image adds nothing here. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/gcw-badge-192.webp"
+            srcSet="/brand/gcw-badge-96.webp 96w, /brand/gcw-badge-192.webp 192w, /brand/gcw-badge-288.webp 288w"
+            sizes="(min-width: 768px) 96px, 15vw"
+            alt=""
+            width={96}
+            height={96}
+            className="size-[clamp(3.25rem,13vw,6rem)] shrink-0"
+            fetchPriority="high"
+          />
+          <span className="block text-start text-[clamp(1.7rem,6.5vw,4.5rem)] leading-none font-bold tracking-[-0.01em]">
             {t("Site.name")}
           </span>
         </Link>

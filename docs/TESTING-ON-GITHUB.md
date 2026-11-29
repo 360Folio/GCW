@@ -14,11 +14,11 @@ runs inside the Codespace and is set up automatically each time it starts.
    - Don't add a README, .gitignore or licence (the project has them).
 2. Send me the repository URL. I'll connect this folder and push. The first
    push opens a GitHub sign-in window. Sign in there yourself.
-3. **Secrets (from Phase 2 on):** at
-   *GitHub > Settings > Codespaces > Secrets*, add `AI_API_KEY`,
-   `AUTH_SECRET` and similar, and give them access to this repository.
-   They arrive in the Codespace as environment variables. Never put them
-   in files.
+3. **Secrets:** the AI key is entered in the newsroom on the **Settings**
+   page (stored encrypted), not here. Other secrets, if ever needed, go in
+   *GitHub > Settings > Codespaces > Secrets* with access to this
+   repository. They arrive in the Codespace as environment variables.
+   Never put them in files.
 
 ## Running a test
 
