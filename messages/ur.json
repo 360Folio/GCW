@@ -67,7 +67,7 @@
     "minRead": "{count, plural, one {# منٹ کی پڑھائی} other {# منٹ کی پڑھائی}}",
     "readOther": "Read in English",
     "checkedTitle": "ہم نے کیا جانچا",
-    "checkedBody": "{count, plural, one {اس خبر میں # حقیقت} other {اس خبر میں # حقائق}} اشاعت سے پہلے نیچے دیے گئے ذرائع سے جانچے گئے۔",
+    "checkedBody": "{count, plural, one {اس خبر میں # حقیقت} other {اس خبر میں # حقائق}} اشاعت سے پہلے خبر کے آخر میں درج ذرائع سے جانچے گئے۔",
     "checkedNone": "اس خبر میں ذرائع کے علاوہ کوئی قابلِ جانچ دعویٰ نہیں ہے۔",
     "sources": "ذرائع",
     "noSources": "اس خبر کے لیے کوئی ذریعہ درج نہیں۔",

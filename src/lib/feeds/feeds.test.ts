@@ -82,12 +82,13 @@ test("AI claims are only backed when the quote and numbers are in the source", a
   assert.equal(checkClaim({ text: "Moved on Friday", quote: "moved from Khan Younis on Friday" }, null).status, "flagged");
 });
 
-test("source markers become outlet links before the full stop", async () => {
-  const { citeSources } = await import("../ai/cite");
-  const list = [
-    { publisher: "BBC", url: "https://bbc.example/a" },
-    { publisher: "Dawn", url: "https://dawn.example/b(1)" },
-  ];
-  assert.equal(citeSources("Two staff were killed. [S1][S2] More text [S2].", list), "Two staff were killed ([BBC](https://bbc.example/a), [Dawn](https://dawn.example/b%281%29)). More text ([Dawn](https://dawn.example/b%281%29)).");
-  assert.equal(citeSources("Unknown source. [S9]", list), "Unknown source.");
+test("source markers become numbered citations before the full stop", async () => {
+  const { citeSources, linkCitations } = await import("../ai/cite");
+  assert.equal(citeSources("Two staff were killed. [S2][S1] More text [S2].", 2), "Two staff were killed [1, 2]. More text [2].");
+  assert.equal(citeSources("Unknown source. [S9]", 2), "Unknown source.");
+  // On the page, citations become links to the numbered sources; links, footnotes and too-high numbers are left alone.
+  assert.equal(
+    linkCitations("Killed [1, 2]. See [BBC](https://x.example) and [3]. Ref [1]: note", 2),
+    "Killed [1, 2](#cite-1-2). See [BBC](https://x.example) and [3]. Ref [1]: note",
+  );
 });

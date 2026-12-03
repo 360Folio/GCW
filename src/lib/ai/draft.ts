@@ -103,7 +103,7 @@ export async function draftStoryFromGroup(groupId: string): Promise<{ storyId: s
 
   const headline = output.headline.trim().slice(0, 300);
   const sourceIds = inputs.map(() => randomUUID());
-  const body = citeSources(output.body, inputs);
+  const body = citeSources(output.body, inputs.length);
 
   const checked = output.claims.slice(0, 60).map((c) => {
     const src = c.source && inputs[c.source - 1] ? inputs[c.source - 1] : null;

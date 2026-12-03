@@ -67,7 +67,7 @@
     "minRead": "{count, plural, one {# min read} other {# min read}}",
     "readOther": "اردو میں پڑھیں",
     "checkedTitle": "What we checked",
-    "checkedBody": "{count, plural, one {# fact in this story was} other {# facts in this story were}} checked against the sources below before it was published.",
+    "checkedBody": "{count, plural, one {# fact in this story was} other {# facts in this story were}} checked against the numbered sources at the end of the story before it was published.",
     "checkedNone": "This story makes no checkable factual claims beyond its sources.",
     "sources": "Sources",
     "noSources": "No sources are listed for this story.",

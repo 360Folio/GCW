@@ -83,8 +83,36 @@ async function Article({ params }: Pick<Props, "params">) {
         </p>
       </header>
 
-      <div className="story-body mt-6">
-        <StoryMarkdown>{story.body}</StoryMarkdown>
+      <div className="min-w-0">
+        <div className="story-body mt-6">
+          <StoryMarkdown sourceCount={story.sources.length}>{story.body}</StoryMarkdown>
+        </div>
+
+        {/* Numbered like references in a paper; [1] in the text links here. */}
+        <section aria-labelledby="sources-title" className="mt-10 max-w-[68ch] border-t-[3px] border-ink pt-3">
+          <h2 id="sources-title" className="section-label !border-b-0 !pb-0">
+            {t("sources")}
+          </h2>
+          {story.sources.length ? (
+            <ol className="text-[0.95rem]">
+              {story.sources.map((s, i) => (
+                <li key={s.url} id={`source-${i + 1}`} className="source-ref flex scroll-mt-6 gap-3 border-b border-dotted border-rule py-2.5">
+                  <span className="meta shrink-0 pt-[0.15em] font-semibold text-ink">[{i + 1}]</span>
+                  <span className="min-w-0" lang="en" dir="ltr">
+                    <b className="font-semibold">{s.publisher ?? new URL(s.url).hostname}</b>
+                    {s.title && <span className="italic">. “{s.title}”</span>}
+                    {". "}
+                    <a href={s.url} rel="nofollow noopener noreferrer" target="_blank" className="break-all text-muted hover:text-red">
+                      {s.url.replace(/^https?:\/\/(www\.)?/, "")}
+                    </a>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-muted italic">{t("noSources")}</p>
+          )}
+        </section>
       </div>
 
       <aside className="mt-10 self-start border-t-[3px] border-ink pt-3 lg:sticky lg:top-6 lg:mt-6" aria-label={t("checkedTitle")}>
@@ -92,21 +120,6 @@ async function Article({ params }: Pick<Props, "params">) {
         <p className="text-[0.98rem] text-ink-2">
           {story.checkedClaims > 0 ? t("checkedBody", { count: story.checkedClaims }) : t("checkedNone")}
         </p>
-        <h2 className="section-label mt-6 !border-b-0 !pb-0">{t("sources")}</h2>
-        {story.sources.length ? (
-          <ol className="list-decimal ps-5 text-[0.95rem]">
-            {story.sources.map((s) => (
-              <li key={s.url} className="border-b border-dotted border-rule py-2">
-                <a href={s.url} rel="nofollow noopener noreferrer" target="_blank" className="hover:text-red" lang="en">
-                  {s.publisher ?? new URL(s.url).hostname}
-                </a>
-                {s.title && <span className="block text-muted italic" lang="en">{s.title}</span>}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="text-muted italic">{t("noSources")}</p>
-        )}
         <p className="meta mt-5">
           {t.rich("correction", {
             link: (chunks) => (
