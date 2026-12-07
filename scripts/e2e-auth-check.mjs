@@ -141,7 +141,7 @@ html = await (await req("/admin")).text();
 check("inbox shows the review queue", html.includes("Review inbox") && html.includes("Waiting for review"));
 html = await (await req("/admin/stories/new")).text();
 check("new story form opens", html.includes("Create draft") && html.includes('name="kind"'));
-for (const [path, text] of [["/admin/conflicts", "Conflicts"], ["/admin/topics", "Add a section"], ["/admin/map", "Map events"], ["/admin/activity", "Signed in"], ["/admin/intake", "Check feeds now"], ["/admin/feeds", "Suggested feeds"], ["/admin/settings", "AI connection"]]) {
+for (const [path, text] of [["/admin/conflicts", "Conflicts"], ["/admin/topics", "Add a section"], ["/admin/map", "Map events"], ["/admin/activity", "Signed in"], ["/admin/intake", "Check feeds now"], ["/admin/feeds", "Suggested feeds"], ["/admin/settings", "AI connection"], ["/admin/pictures", "Every picture you upload"]]) {
   html = await (await req(path)).text();
   check(`${path} opens`, html.includes(text));
 }

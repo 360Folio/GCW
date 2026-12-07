@@ -18,10 +18,12 @@ import { CLAIM_KIND } from "@/db/schema";
 import { getStoryForEditor, taxonomyOptions, type StoryEditorData } from "@/lib/admin-data";
 import { requireAdmin } from "@/lib/admin-session";
 import { hostOf, KIND_LABEL, publishBlockers, toUtcInput, utcLabel, wordCount } from "@/lib/editorial";
+import { listLibrary, toPicker, type PickerPicture } from "@/lib/media-library";
 import { smallVersion } from "@/lib/media-url";
 import { ActionForm } from "../../../_ui/action-form";
 import { ActivityList } from "../../../_ui/activity-list";
 import { ImageInput } from "../../../_ui/image-input";
+import { PicturePicker } from "../../../_ui/picture-picker";
 import { KindSelect, TaxonomySelects } from "../../../_ui/story-fields";
 import { Badge, btn, btnDanger, btnPrimary, Card, ConfirmDelete, Empty, Field, input, PageTitle, StoryStatus } from "../../../_ui/ui";
 
@@ -31,7 +33,8 @@ export default async function StoryEditorPage({ params, searchParams }: PageProp
   await requireAdmin();
   const { id } = await params;
   const justDrafted = (await searchParams).drafted === "1";
-  const [data, options] = await Promise.all([getStoryForEditor(id), taxonomyOptions()]);
+  const [data, options, library] = await Promise.all([getStoryForEditor(id), taxonomyOptions(), listLibrary("", 120)]);
+  const pictures = library.map(toPicker);
   if (!data) notFound();
   const { story, en, ur } = data;
   const flaggedNow = data.claims.filter((c) => c.status === "flagged").length;
@@ -79,7 +82,7 @@ export default async function StoryEditorPage({ params, searchParams }: PageProp
         <div className="min-w-0 space-y-6">
           <Publishing data={data} />
           <Texts data={data} />
-          {story.kind === "infographic" ? <Picture data={data} /> : null}
+          {story.kind === "infographic" ? <Picture data={data} pictures={pictures} /> : null}
           {story.kind === "opinion" ? null : <Claims data={data} />}
           <Sources data={data} />
         </div>
@@ -101,7 +104,7 @@ export default async function StoryEditorPage({ params, searchParams }: PageProp
             </dl>
           </Card>
 
-          {story.kind !== "infographic" ? <Picture data={data} /> : null}
+          {story.kind !== "infographic" ? <Picture data={data} pictures={pictures} /> : null}
 
           <Card
             id="map-events"
@@ -268,7 +271,7 @@ function Publishing({ data }: { data: StoryEditorData }) {
   );
 }
 
-function Picture({ data }: { data: StoryEditorData }) {
+function Picture({ data, pictures }: { data: StoryEditorData; pictures: PickerPicture[] }) {
   const { story } = data;
   const image = story.featuredImageUrl;
   const infographic = story.kind === "infographic";
@@ -284,8 +287,11 @@ function Picture({ data }: { data: StoryEditorData }) {
             : "Optional. Shown at the top of the story. JPG, PNG or WebP, 10 MB at most. Use only pictures you have the right to publish."}
         </p>
       )}
+      <div className="mb-3">
+        <PicturePicker pictures={pictures} mode="main" storyId={story.id} label={image ? "Choose another from the library" : "Choose from the library"} />
+      </div>
       <ActionForm action={uploadStoryImage.bind(null, story.id)} pendingText="Uploading…" className="space-y-3">
-        <Field label={image ? "Replace with" : "Picture file"}>
+        <Field label={image ? "Or upload a replacement" : "Or upload a new picture"}>
           <ImageInput className={`${input} file:me-3 file:rounded file:border-0 file:bg-neutral-100 file:px-3 file:py-1`} />
         </Field>
         <Field label="Credit" hint="Who made it or owns it, e.g. “GCW graphics desk” or “Photo: UNHCR”.">

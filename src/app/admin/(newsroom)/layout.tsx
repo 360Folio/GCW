@@ -6,6 +6,7 @@ const NAV = [
   ["/admin", "Inbox"],
   ["/admin/intake", "Incoming"],
   ["/admin/stories", "Stories"],
+  ["/admin/pictures", "Pictures"],
   ["/admin/conflicts", "Conflicts"],
   ["/admin/topics", "Sections"],
   ["/admin/map", "Map events"],

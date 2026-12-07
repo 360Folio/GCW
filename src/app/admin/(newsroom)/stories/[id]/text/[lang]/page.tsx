@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteTranslation, saveTranslation } from "@/app/admin/actions/stories";
 import { getStoryForEditor } from "@/lib/admin-data";
+import { listLibrary, toPicker } from "@/lib/media-library";
 import { requireAdmin } from "@/lib/admin-session";
 import { ActionForm } from "../../../../../_ui/action-form";
+import { PicturePicker } from "../../../../../_ui/picture-picker";
 import { BylineFields } from "../../../../../_ui/story-fields";
 import { Badge, btn, btnPrimary, Card, ConfirmDelete, Field, input, PageTitle } from "../../../../../_ui/ui";
 
@@ -14,7 +16,7 @@ export default async function TextEditorPage({ params }: PageProps<"/admin/stori
   await requireAdmin();
   const { id, lang } = await params;
   if (lang !== "en" && lang !== "ur") notFound();
-  const data = await getStoryForEditor(id);
+  const [data, library] = await Promise.all([getStoryForEditor(id), listLibrary("", 120)]);
   if (!data) notFound();
 
   const t = lang === "en" ? data.en : data.ur;
@@ -67,8 +69,12 @@ export default async function TextEditorPage({ params }: PageProps<"/admin/stori
             <Field label="Summary" hint="One or two sentences for the front page and search results.">
               <textarea name="summary" rows={3} defaultValue={t?.summary ?? ""} className={fieldCls} {...dirProps} />
             </Field>
-            <Field label="Story text" hint="Markdown: ## subheading, > quotation, - list item, [text](https://…) link.">
+            <Field
+              label="Story text"
+              hint="Markdown: ## subheading, > quotation, - list item, [text](https://…) link. Pictures: put the cursor where one should go and press Insert picture; each shows with its caption and credit in the reader’s language."
+            >
               <textarea
+                id="story-body"
                 name="body"
                 rows={22}
                 required
@@ -77,6 +83,7 @@ export default async function TextEditorPage({ params }: PageProps<"/admin/stori
                 {...dirProps}
               />
             </Field>
+            <PicturePicker pictures={library.map(toPicker)} mode="insert" textareaId="story-body" />
             {showAlt ? (
               <Field
                 label={kind === "infographic" ? "What the infographic shows" : "Picture description"}

@@ -130,6 +130,34 @@ body {
   color: var(--red);
   text-underline-offset: 3px;
 }
+/* Pictures inside a story, from the newsroom's picture library. */
+.story-body .story-figure {
+  margin-block: 1.6em;
+  clear: both; /* never beside the large first letter */
+}
+.story-body .story-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  background: var(--paper-2);
+}
+.story-body .story-figure figcaption {
+  margin-top: 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+:lang(ur) .story-body .story-figure figcaption {
+  font-family: var(--font-urdu);
+  font-size: 0.95rem;
+  line-height: 1.9;
+}
+.story-body .story-figure .credit {
+  color: var(--muted);
+}
+
 /* Source numbers in the text, like a paper: raised [1, 3] linking to the list at the end. */
 .story-body sup.cite {
   font-family: var(--font-sans);

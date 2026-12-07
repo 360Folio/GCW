@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { StoryMarkdown } from "@/components/story-markdown";
 import { getStoryForEditor } from "@/lib/admin-data";
 import { requireAdmin } from "@/lib/admin-session";
+import { picturesIn } from "@/lib/media-library";
 import { btn, PageTitle } from "../../../../../_ui/ui";
 
 export const metadata: Metadata = { title: "Preview" };
@@ -16,6 +17,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/stories/
   const data = await getStoryForEditor(id);
   const t = lang === "en" ? data?.en : data?.ur;
   if (!data || !t) notFound();
+  const pictures = await picturesIn([t.body], lang);
 
   return (
     <>
@@ -38,7 +40,9 @@ export default async function PreviewPage({ params }: PageProps<"/admin/stories/
           <h1 className="font-serif text-4xl leading-tight font-semibold">{t.title}</h1>
           {t.summary ? <p className="mt-3 font-serif text-xl text-ink-2">{t.summary}</p> : null}
           <div className="story-body mt-6">
-            <StoryMarkdown sourceCount={data.sources.length}>{t.body}</StoryMarkdown>
+            <StoryMarkdown sourceCount={data.sources.length} pictures={pictures}>
+              {t.body}
+            </StoryMarkdown>
           </div>
           {data.sources.length ? (
             <div className="mt-10 border-t-[3px] border-ink pt-3">

@@ -124,7 +124,9 @@ async function Article({ params }: Pick<Props, "params">) {
           </figure>
         )}
         <div className="story-body mt-6">
-          <StoryMarkdown sourceCount={story.sources.length}>{story.body}</StoryMarkdown>
+          <StoryMarkdown sourceCount={story.sources.length} pictures={story.pictures}>
+            {story.body}
+          </StoryMarkdown>
         </div>
         {story.kind === "opinion" && <p className="mt-8 max-w-[68ch] border-t border-rule pt-3 text-[0.95rem] text-muted italic">{t("opinionNote")}</p>}
 

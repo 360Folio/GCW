@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { createStory } from "@/app/admin/actions/stories";
 import { taxonomyOptions } from "@/lib/admin-data";
+import { listLibrary, toPicker } from "@/lib/media-library";
 import { requireAdmin } from "@/lib/admin-session";
 import { ActionForm } from "../../../_ui/action-form";
+import { PicturePicker } from "../../../_ui/picture-picker";
 import { BylineFields, KindSelect, TaxonomySelects } from "../../../_ui/story-fields";
 import { btnPrimary, Card, Field, input, PageTitle } from "../../../_ui/ui";
 
@@ -10,7 +12,7 @@ export const metadata: Metadata = { title: "New story" };
 
 export default async function NewStoryPage() {
   await requireAdmin();
-  const options = await taxonomyOptions();
+  const [options, library] = await Promise.all([taxonomyOptions(), listLibrary("", 120)]);
   return (
     <>
       <PageTitle kicker="Stories">New piece</PageTitle>
@@ -31,8 +33,9 @@ export default async function NewStoryPage() {
             <textarea name="summary" rows={2} className={input} />
           </Field>
           <Field label="Story text" hint="Markdown: ## for a subheading, > for a quotation, - for a list, [text](https://…) for a link.">
-            <textarea name="body" rows={12} className={`${input} font-mono text-sm`} />
+            <textarea id="story-body" name="body" rows={12} className={`${input} font-mono text-sm`} />
           </Field>
+          <PicturePicker pictures={library.map(toPicker)} mode="insert" textareaId="story-body" />
           <BylineFields />
           <TaxonomySelects options={options} />
           <button className={btnPrimary}>Create draft</button>

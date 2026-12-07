@@ -239,6 +239,32 @@ export const storyTranslations = mysqlTable(
   (t) => [primaryKey({ columns: [t.storyId, t.locale] })],
 );
 
+/**
+ * The picture library: every uploaded picture, with its credit and what it
+ * shows in each language. A story uses a picture as its main picture
+ * (stories.featuredImageUrl) or inside its text as ![](/media/…-large.webp);
+ * the page then shows the description and caption in the reader's language.
+ */
+export const media = mysqlTable(
+  "media",
+  {
+    id: id(),
+    url: varchar({ length: 255 }).notNull().unique(), // "/media/<hash>-large.webp"
+    width: int(),
+    height: int(),
+    bytes: int(),
+    credit: varchar({ length: 255 }),
+    altEn: varchar({ length: 1000 }), // what the picture shows, for readers who can't see it
+    altUr: varchar({ length: 1000 }),
+    captionEn: varchar({ length: 500 }), // shown under the picture inside a story
+    captionUr: varchar({ length: 500 }),
+    uploadedBy: fk().references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("media_created_idx").on(t.createdAt)],
+);
+
 /** Where a story's facts come from. Shown to readers as "Sources". */
 export const sources = mysqlTable(
   "sources",

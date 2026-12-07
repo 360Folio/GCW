@@ -27,8 +27,10 @@ export function mediaDir(): string {
   return path.resolve(/* turbopackIgnore: true */ process.env.MEDIA_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "data", "media"));
 }
 
-/** Saves an uploaded picture and returns its public address ("/media/…-large.webp"). */
-export async function saveImage(file: File): Promise<string> {
+export type SavedImage = { url: string; width: number; height: number; bytes: number };
+
+/** Saves an uploaded picture; returns its public address ("/media/…-large.webp") and size. */
+export async function saveImage(file: File): Promise<SavedImage> {
   if (!file.size) throw new MediaProblem("Choose a picture to upload.");
   if (file.size > MAX_UPLOAD_BYTES) throw new MediaProblem("The picture is too big (10 MB at most).");
   const input = Buffer.from(await file.arrayBuffer());
@@ -47,14 +49,14 @@ export async function saveImage(file: File): Promise<string> {
 
   const id = createHash("sha256").update(input).digest("hex").slice(0, 24);
   const base = sharp(input, { limitInputPixels: 60_000_000 }).rotate(); // apply the camera's rotation, then drop the metadata
-  const [large, small] = await Promise.all([
-    base.clone().resize({ width: LARGE, withoutEnlargement: true }).webp({ quality: 86 }).toBuffer(),
+  const [{ data: large, info }, small] = await Promise.all([
+    base.clone().resize({ width: LARGE, withoutEnlargement: true }).webp({ quality: 86 }).toBuffer({ resolveWithObject: true }),
     base.clone().resize({ width: SMALL, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer(),
   ]);
   const dir = mediaDir();
   await mkdir(dir, { recursive: true });
   await Promise.all([writeFile(path.join(dir, `${id}-large.webp`), large), writeFile(path.join(dir, `${id}-small.webp`), small)]);
-  return `/media/${id}-large.webp`;
+  return { url: `/media/${id}-large.webp`, width: info.width, height: info.height, bytes: large.length };
 }
 
 /** Deletes both sizes of an uploaded picture (ignores addresses that aren't uploads). */

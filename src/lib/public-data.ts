@@ -16,6 +16,7 @@ import {
   type MapEventKind,
   type StoryKind,
 } from "@/db/schema";
+import { picturesIn, type PictureInfo } from "@/lib/media-library";
 
 /*
  * Everything the public site reads. A story is public in a language only when
@@ -229,6 +230,8 @@ export async function getTopicPage(locale: Locale, slug: string) {
 
 export type StoryPage = StoryCard & {
   body: string;
+  /** Library details for the main picture and the pictures in the text, in this language. */
+  pictures: Record<string, PictureInfo>;
   authorBio: string | null;
   imageCredit: string | null;
   seoTitle: string | null;
@@ -288,8 +291,13 @@ export async function getStory(locale: Locale, slug: string): Promise<StoryPage 
       .where(and(eq(claims.storyId, full.id), or(eq(claims.status, "supported"), eq(claims.status, "resolved")))),
   ]);
 
+  // The main picture is looked up too, so its library description fills in when the text has none.
+  const pictures = await picturesIn([full.body, row.image ? `![](${row.image})` : ""], locale);
+  const card = toCard(row);
   return {
-    ...toCard(row),
+    ...card,
+    imageAlt: card.imageAlt ?? (card.image ? (pictures[card.image]?.alt ?? null) : null),
+    pictures,
     body: full.body,
     authorBio: row.kind === "opinion" ? full.authorBio : null,
     imageCredit: row.image ? full.imageCredit : null,
