@@ -1,9 +1,12 @@
 import Markdown, { type Components } from "react-markdown";
+import remarkBreaks from "remark-breaks";
 import { linkCitations } from "@/lib/ai/cite";
 import type { PictureInfo } from "@/lib/media-library";
 import { isUploaded, smallVersion } from "@/lib/media-url";
 
-// Story text comes from the database as Markdown. Raw HTML is dropped and
+// Story text comes from the database as Markdown. A single line break shows
+// as a new line, as writers expect (a blank line still starts a new
+// paragraph). Raw HTML is dropped and
 // links to other sites open without passing on who sent the reader.
 // Source numbers like [1] or [1, 3] are shown raised, each linking to the
 // numbered source at the end of the story. Pictures come only from the
@@ -83,7 +86,7 @@ export function StoryMarkdown({
   pictures?: Record<string, PictureInfo>;
 }) {
   return (
-    <Markdown components={components(pictures)} skipHtml>
+    <Markdown components={components(pictures)} remarkPlugins={[remarkBreaks]} skipHtml>
       {linkCitations(children, sourceCount)}
     </Markdown>
   );

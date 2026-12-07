@@ -66,7 +66,7 @@ async function Article({ params }: Pick<Props, "params">) {
       <header className="lg:col-span-2">
         <Kicker story={story} />
         <h1 className="mt-2 max-w-[22ch] text-[clamp(2rem,4.6vw,3.2rem)] leading-[1.06] font-bold">{story.title}</h1>
-        {story.summary && <p className="mt-4 max-w-[60ch] text-[1.3rem] leading-snug text-ink-2">{story.summary}</p>}
+        {story.summary && <p className="standfirst mt-4 max-w-[60ch]">{story.summary}</p>}
         {story.author && (
           <p className="mt-5 text-[1.05rem]">
             <b>{t("by", { name: story.author })}</b>

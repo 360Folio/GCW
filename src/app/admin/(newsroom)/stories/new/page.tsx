@@ -4,7 +4,7 @@ import { taxonomyOptions } from "@/lib/admin-data";
 import { listLibrary, toPicker } from "@/lib/media-library";
 import { requireAdmin } from "@/lib/admin-session";
 import { ActionForm } from "../../../_ui/action-form";
-import { PicturePicker } from "../../../_ui/picture-picker";
+import { StoryBodyField } from "../../../_ui/text-toolbar";
 import { BylineFields, KindSelect, TaxonomySelects } from "../../../_ui/story-fields";
 import { btnPrimary, Card, Field, input, PageTitle } from "../../../_ui/ui";
 
@@ -32,10 +32,7 @@ export default async function NewStoryPage() {
           <Field label="Summary" hint="One or two sentences shown on the front page and in search results.">
             <textarea name="summary" rows={2} className={input} />
           </Field>
-          <Field label="Story text" hint="Markdown: ## for a subheading, > for a quotation, - for a list, [text](https://…) for a link.">
-            <textarea id="story-body" name="body" rows={12} className={`${input} font-mono text-sm`} />
-          </Field>
-          <PicturePicker pictures={library.map(toPicker)} mode="insert" textareaId="story-body" />
+          <StoryBodyField pictures={library.map(toPicker)} rows={12} className={`${input} font-mono text-sm`} />
           <BylineFields />
           <TaxonomySelects options={options} />
           <button className={btnPrimary}>Create draft</button>

@@ -6,7 +6,7 @@ import { getStoryForEditor } from "@/lib/admin-data";
 import { listLibrary, toPicker } from "@/lib/media-library";
 import { requireAdmin } from "@/lib/admin-session";
 import { ActionForm } from "../../../../../_ui/action-form";
-import { PicturePicker } from "../../../../../_ui/picture-picker";
+import { StoryBodyField } from "../../../../../_ui/text-toolbar";
 import { BylineFields } from "../../../../../_ui/story-fields";
 import { Badge, btn, btnPrimary, Card, ConfirmDelete, Field, input, PageTitle } from "../../../../../_ui/ui";
 
@@ -69,21 +69,13 @@ export default async function TextEditorPage({ params }: PageProps<"/admin/stori
             <Field label="Summary" hint="One or two sentences for the front page and search results.">
               <textarea name="summary" rows={3} defaultValue={t?.summary ?? ""} className={fieldCls} {...dirProps} />
             </Field>
-            <Field
-              label="Story text"
-              hint="Markdown: ## subheading, > quotation, - list item, [text](https://…) link. Pictures: put the cursor where one should go and press Insert picture; each shows with its caption and credit in the reader’s language."
-            >
-              <textarea
-                id="story-body"
-                name="body"
-                rows={22}
-                required
-                defaultValue={t?.body ?? ""}
-                className={`${fieldCls} ${rtl ? "" : "font-mono text-sm"}`}
-                {...dirProps}
-              />
-            </Field>
-            <PicturePicker pictures={library.map(toPicker)} mode="insert" textareaId="story-body" />
+            <StoryBodyField
+              pictures={library.map(toPicker)}
+              defaultValue={t?.body ?? ""}
+              required
+              className={`${fieldCls} ${rtl ? "" : "font-mono text-sm"}`}
+              {...dirProps}
+            />
             {showAlt ? (
               <Field
                 label={kind === "infographic" ? "What the infographic shows" : "Picture description"}

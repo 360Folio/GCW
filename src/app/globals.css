@@ -107,6 +107,10 @@ body {
 .story-body > * + * {
   margin-top: 1.1em;
 }
+/* The first paragraph holds its large first letter, even when it is a single line. */
+.story-body > p:first-of-type {
+  display: flow-root;
+}
 .story-body > p:first-of-type::first-letter {
   float: inline-start;
   font-size: 4.2em;
@@ -130,6 +134,21 @@ body {
   color: var(--red);
   text-underline-offset: 3px;
 }
+/* The summary under a story's headline (the "standfirst"): set in the sans
+   so it reads as an introduction, not as the first paragraph. */
+.standfirst {
+  font-family: var(--font-sans);
+  font-size: 1.2rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+:lang(ur) .standfirst {
+  font-family: var(--font-urdu);
+  font-size: 1.3rem;
+  line-height: 2;
+}
+
 /* Pictures inside a story, from the newsroom's picture library. */
 .story-body .story-figure {
   margin-block: 1.6em;

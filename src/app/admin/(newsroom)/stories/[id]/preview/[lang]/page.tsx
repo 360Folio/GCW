@@ -38,7 +38,7 @@ export default async function PreviewPage({ params }: PageProps<"/admin/stories/
       <article lang={lang} dir={lang === "ur" ? "rtl" : "ltr"} className="rounded-lg border border-rule bg-paper px-5 py-8 text-ink sm:px-10">
         <div className="mx-auto max-w-[680px]">
           <h1 className="font-serif text-4xl leading-tight font-semibold">{t.title}</h1>
-          {t.summary ? <p className="mt-3 font-serif text-xl text-ink-2">{t.summary}</p> : null}
+          {t.summary ? <p className="standfirst mt-3">{t.summary}</p> : null}
           <div className="story-body mt-6">
             <StoryMarkdown sourceCount={data.sources.length} pictures={pictures}>
               {t.body}
