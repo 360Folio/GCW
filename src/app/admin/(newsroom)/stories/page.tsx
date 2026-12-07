@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { STORY_KIND, type StoryKind } from "@/db/schema";
 import { listStories, storyCounts, type StoryFilter } from "@/lib/admin-data";
+import { KIND_LABEL } from "@/lib/editorial";
 import { requireAdmin } from "@/lib/admin-session";
 import { StoryTable } from "../../_ui/story-table";
 import { btn, btnPrimary, Card, input, PageTitle, Tabs } from "../../_ui/ui";
@@ -23,8 +25,10 @@ export default async function StoriesPage({ searchParams }: PageProps<"/admin/st
   const sp = await searchParams;
   const status = (FILTERS.find((f) => f.key === sp.status)?.key ?? "all") as StoryFilter;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 100) : "";
-  const [rows, counts] = await Promise.all([listStories(status, q), storyCounts()]);
-  const href = (key: string) => `/admin/stories?${new URLSearchParams({ ...(key !== "all" ? { status: key } : {}), ...(q ? { q } : {}) })}`;
+  const kind = (STORY_KIND as readonly string[]).includes(String(sp.type)) ? (sp.type as StoryKind) : undefined;
+  const [rows, counts] = await Promise.all([listStories(status, q, 100, kind), storyCounts()]);
+  const href = (key: string) =>
+    `/admin/stories?${new URLSearchParams({ ...(key !== "all" ? { status: key } : {}), ...(q ? { q } : {}), ...(kind ? { type: kind } : {}) })}`;
 
   return (
     <>
@@ -37,9 +41,17 @@ export default async function StoriesPage({ searchParams }: PageProps<"/admin/st
       >
         Stories
       </PageTitle>
-      <form action="/admin/stories" className="mb-4 flex max-w-md gap-2" role="search">
+      <form action="/admin/stories" className="mb-4 flex max-w-xl flex-wrap gap-2" role="search">
         {status !== "all" ? <input type="hidden" name="status" value={status} /> : null}
-        <input name="q" defaultValue={q} placeholder="Find by headline or address" aria-label="Find a story" className={`${input} !mt-0`} />
+        <input name="q" defaultValue={q} placeholder="Find by headline or address" aria-label="Find a story" className={`${input} !mt-0 min-w-0 flex-1`} />
+        <select name="type" defaultValue={kind ?? ""} aria-label="Type" className={`${input} !mt-0 w-auto`}>
+          <option value="">All types</option>
+          {STORY_KIND.map((k) => (
+            <option key={k} value={k}>
+              {KIND_LABEL[k]}
+            </option>
+          ))}
+        </select>
         <button className={btn}>Find</button>
       </form>
       <Tabs current={status} items={FILTERS.map((f) => ({ key: f.key, label: f.label, href: href(f.key), count: counts[f.key] }))} />

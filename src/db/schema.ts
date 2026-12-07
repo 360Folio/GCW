@@ -186,6 +186,9 @@ export const topicTranslations = mysqlTable(
 
 export const STORY_STATUS = ["draft", "in_review", "approved", "published", "rejected"] as const;
 export const TRANSLATION_STATUS = ["draft", "approved"] as const;
+/** What a piece is: each type has its own section on the site. */
+export const STORY_KIND = ["news", "opinion", "report", "infographic"] as const;
+export type StoryKind = (typeof STORY_KIND)[number];
 
 export const stories = mysqlTable(
   "stories",
@@ -193,6 +196,7 @@ export const stories = mysqlTable(
     id: id(),
     slug: varchar({ length: 160 }).notNull().unique(),
     status: mysqlEnum(STORY_STATUS).notNull().default("draft"),
+    kind: mysqlEnum(STORY_KIND).notNull().default("news"),
     conflictId: fk().references(() => conflicts.id, { onDelete: "set null" }),
     topicId: fk().references(() => topics.id, { onDelete: "set null" }),
     origin: mysqlEnum(["ai", "editor"]).notNull().default("ai"),
@@ -205,6 +209,7 @@ export const stories = mysqlTable(
   },
   (t) => [
     index("stories_status_published_idx").on(t.status, t.publishedAt),
+    index("stories_kind_status_published_idx").on(t.kind, t.status, t.publishedAt),
     index("stories_conflict_idx").on(t.conflictId),
     index("stories_topic_idx").on(t.topicId),
   ],
@@ -222,6 +227,9 @@ export const storyTranslations = mysqlTable(
     body: mediumtext().notNull(), // Markdown
     seoTitle: varchar({ length: 300 }),
     seoDescription: varchar({ length: 500 }),
+    authorName: varchar({ length: 120 }), // opinion pieces: the writer, as written in this language
+    authorBio: varchar({ length: 300 }),
+    imageAlt: varchar({ length: 1000 }), // what the picture shows, for readers who can't see it
     status: mysqlEnum(TRANSLATION_STATUS).notNull().default("draft"),
     source: mysqlEnum(["ai", "editor"]).notNull().default("ai"),
     approvedAt: datetime({ mode: "date", fsp: 3 }),

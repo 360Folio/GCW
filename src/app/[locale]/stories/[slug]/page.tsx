@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { formatDate, readingMinutes } from "@/lib/format";
 import { SHARE_IMAGE } from "@/lib/brand";
 import { getStory } from "@/lib/public-data";
+import { isUploaded, smallVersion } from "@/lib/media-url";
 
 type Props = PageProps<"/[locale]/stories/[slug]">;
 
@@ -26,7 +27,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: story.seoTitle ?? story.title,
     description,
     alternates: { canonical: `/${locale}/stories/${slug}`, languages },
-    openGraph: { type: "article", title: story.title, description, publishedTime: story.publishedAt, images: [SHARE_IMAGE] },
+    openGraph: {
+      type: "article",
+      title: story.title,
+      description,
+      publishedTime: story.publishedAt,
+      authors: story.author ? [story.author] : undefined,
+      // A story's own picture is shared when it has one (the large size is 2,000 pixels wide).
+      images: [isUploaded(story.image) ? { url: story.image, alt: story.imageAlt ?? story.title } : SHARE_IMAGE],
+    },
   };
 }
 
@@ -58,9 +67,15 @@ async function Article({ params }: Pick<Props, "params">) {
         <Kicker story={story} />
         <h1 className="mt-2 max-w-[22ch] text-[clamp(2rem,4.6vw,3.2rem)] leading-[1.06] font-bold">{story.title}</h1>
         {story.summary && <p className="mt-4 max-w-[60ch] text-[1.3rem] leading-snug text-ink-2">{story.summary}</p>}
+        {story.author && (
+          <p className="mt-5 text-[1.05rem]">
+            <b>{t("by", { name: story.author })}</b>
+            {story.authorBio && <span className="text-muted italic">, {story.authorBio}</span>}
+          </p>
+        )}
         <p className="meta mt-4 flex flex-wrap gap-x-2 border-b border-rule pb-4">
           <span>
-            <b className="text-ink">{t("desk")}</b> · {t("reviewed")}
+            {story.author ? <b className="text-ink">{t("reviewed")}</b> : <><b className="text-ink">{t("desk")}</b> · {t("reviewed")}</>}
           </span>
           <span aria-hidden>·</span>
           <time dateTime={story.publishedAt}>{formatDate(format, story.publishedAt)}</time>
@@ -84,9 +99,34 @@ async function Article({ params }: Pick<Props, "params">) {
       </header>
 
       <div className="min-w-0">
+        {story.image && isUploaded(story.image) && (
+          <figure className={`mt-6 ${story.kind === "infographic" ? "" : "max-w-[68ch]"}`}>
+            <a href={story.image} target="_blank" rel="noopener" className="block" title={t("openFull")}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={story.image}
+                srcSet={`${smallVersion(story.image)} 640w, ${story.image} 2000w`}
+                sizes="(min-width: 1024px) 760px, 100vw"
+                alt={story.imageAlt ?? ""}
+                className="w-full border border-rule bg-paper-2"
+              />
+            </a>
+            {(story.imageCredit || story.kind === "infographic") && (
+              <figcaption className="meta mt-2 flex flex-wrap justify-between gap-x-4">
+                {story.imageCredit && <span>{t("credit", { credit: story.imageCredit })}</span>}
+                {story.kind === "infographic" && (
+                  <a href={story.image} target="_blank" rel="noopener" className="!text-red">
+                    {t("openFull")}
+                  </a>
+                )}
+              </figcaption>
+            )}
+          </figure>
+        )}
         <div className="story-body mt-6">
           <StoryMarkdown sourceCount={story.sources.length}>{story.body}</StoryMarkdown>
         </div>
+        {story.kind === "opinion" && <p className="mt-8 max-w-[68ch] border-t border-rule pt-3 text-[0.95rem] text-muted italic">{t("opinionNote")}</p>}
 
         {/* Numbered like references in a paper; [1] in the text links here. */}
         <section aria-labelledby="sources-title" className="mt-10 max-w-[68ch] border-t-[3px] border-ink pt-3">
@@ -118,7 +158,11 @@ async function Article({ params }: Pick<Props, "params">) {
       <aside className="mt-10 self-start border-t-[3px] border-ink pt-3 lg:sticky lg:top-6 lg:mt-6" aria-label={t("checkedTitle")}>
         <h2 className="section-label !border-b-0 !pb-0">{t("checkedTitle")}</h2>
         <p className="text-[0.98rem] text-ink-2">
-          {story.checkedClaims > 0 ? t("checkedBody", { count: story.checkedClaims }) : t("checkedNone")}
+          {story.kind === "opinion"
+            ? t("opinionChecked")
+            : story.checkedClaims > 0
+              ? t("checkedBody", { count: story.checkedClaims })
+              : t("checkedNone")}
         </p>
         <p className="meta mt-5">
           {t.rich("correction", {

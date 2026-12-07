@@ -5,6 +5,7 @@ import { deleteTranslation, saveTranslation } from "@/app/admin/actions/stories"
 import { getStoryForEditor } from "@/lib/admin-data";
 import { requireAdmin } from "@/lib/admin-session";
 import { ActionForm } from "../../../../../_ui/action-form";
+import { BylineFields } from "../../../../../_ui/story-fields";
 import { Badge, btn, btnPrimary, Card, ConfirmDelete, Field, input, PageTitle } from "../../../../../_ui/ui";
 
 export const metadata: Metadata = { title: "Edit text" };
@@ -23,6 +24,8 @@ export default async function TextEditorPage({ params }: PageProps<"/admin/stori
   const live = data.story.status === "published" && t?.status === "approved";
   const dirProps = { dir: rtl ? "rtl" : "ltr", lang } as const;
   const fieldCls = `${input} ${rtl ? "font-urdu leading-loose" : ""}`;
+  const kind = data.story.kind;
+  const showAlt = kind === "infographic" || !!data.story.featuredImageUrl;
 
   return (
     <>
@@ -57,6 +60,7 @@ export default async function TextEditorPage({ params }: PageProps<"/admin/stori
             </p>
           ) : null}
           <ActionForm action={saveTranslation.bind(null, id, lang)} className="space-y-4">
+            {kind === "opinion" ? <BylineFields name={t?.authorName} bio={t?.authorBio} dir={rtl ? "rtl" : "ltr"} /> : null}
             <Field label="Headline">
               <input name="title" required maxLength={300} defaultValue={t?.title ?? ""} className={fieldCls} {...dirProps} />
             </Field>
@@ -73,6 +77,18 @@ export default async function TextEditorPage({ params }: PageProps<"/admin/stori
                 {...dirProps}
               />
             </Field>
+            {showAlt ? (
+              <Field
+                label={kind === "infographic" ? "What the infographic shows" : "Picture description"}
+                hint={
+                  kind === "infographic"
+                    ? "For readers who can’t see the picture and for search engines: its title, the main figures and what they show, in plain sentences."
+                    : "One sentence for readers who can’t see the picture."
+                }
+              >
+                <textarea name="imageAlt" rows={kind === "infographic" ? 4 : 2} maxLength={1000} defaultValue={t?.imageAlt ?? ""} className={fieldCls} {...dirProps} />
+              </Field>
+            ) : null}
             <details>
               <summary className="cursor-pointer text-sm font-medium select-none">Search engine text (optional)</summary>
               <div className="mt-3 space-y-4">

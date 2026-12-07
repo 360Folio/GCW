@@ -11,6 +11,9 @@ export async function SiteHeader() {
   const nav = [
     { href: "/", label: t("Nav.home") },
     { href: "/#conflicts", label: t("Nav.conflicts") },
+    { href: "/opinion", label: t("Nav.opinion") },
+    { href: "/reports", label: t("Nav.reports") },
+    { href: "/infographics", label: t("Nav.infographics") },
     { href: "/#map", label: t("Nav.map") },
     { href: "/search", label: t("Nav.search") },
     { href: "/about", label: t("Nav.about") },

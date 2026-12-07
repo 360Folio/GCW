@@ -1,14 +1,20 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { formatWhen } from "@/lib/format";
+import { smallVersion } from "@/lib/media-url";
 import type { StoryCard } from "@/lib/public-data";
 
 /* Story blocks for the Broadsheet pages. All are server components. */
 
-export function Kicker({ story }: { story: StoryCard }) {
-  if (!story.conflict && !story.topic) return null;
+/** Type (for anything but news), conflict and section above a headline. */
+export async function Kicker({ story, showKind = true }: { story: StoryCard; showKind?: boolean }) {
+  const t = await getTranslations("Kind");
+  const kind = showKind && story.kind !== "news";
+  if (!kind && !story.conflict && !story.topic) return null;
   return (
     <p className="kicker flex flex-wrap gap-x-2">
+      {kind && <span className="text-red">{t(story.kind)}</span>}
+      {kind && (story.conflict || story.topic) && <span aria-hidden>·</span>}
       {story.conflict && (
         <Link href={`/conflicts/${story.conflict.slug}`} className="no-underline hover:underline">
           {story.conflict.name}
@@ -27,6 +33,21 @@ export function Kicker({ story }: { story: StoryCard }) {
 async function When({ iso, now }: { iso: string; now: number }) {
   const format = await getFormatter();
   return <time dateTime={iso}>{formatWhen(format, iso, now)}</time>;
+}
+
+/** "By A. Writer · 3 hours ago" for opinions, just the time for the rest. */
+async function Byline({ story, now }: { story: StoryCard; now: number }) {
+  const t = await getTranslations("Story");
+  return (
+    <p className="meta mt-2">
+      {story.author && (
+        <>
+          <b className="text-ink">{t("by", { name: story.author })}</b> ·{" "}
+        </>
+      )}
+      <When iso={story.publishedAt} now={now} />
+    </p>
+  );
 }
 
 /** The front-page lead: biggest headline on the page. */
@@ -67,21 +88,19 @@ export function LatestList({ stories, now }: { stories: StoryCard[]; now: number
 }
 
 /** Three-column grid of headlines with summaries. */
-export function StoryGrid({ stories, now }: { stories: StoryCard[]; now: number }) {
+export function StoryGrid({ stories, now, showKind = true }: { stories: StoryCard[]; now: number; showKind?: boolean }) {
   return (
     <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
       {stories.map((s) => (
         <article key={s.slug} className="border-t border-rule py-4">
-          <Kicker story={s} />
+          <Kicker story={s} showKind={showKind} />
           <h3 className="mt-1.5 text-[1.3rem] leading-tight font-bold">
             <Link href={`/stories/${s.slug}`} className="headline-link">
               {s.title}
             </Link>
           </h3>
           {s.summary && <p className="mt-2 text-[1rem] text-ink-2">{s.summary}</p>}
-          <p className="meta mt-2">
-            <When iso={s.publishedAt} now={now} />
-          </p>
+          <Byline story={s} now={now} />
         </article>
       ))}
     </div>
@@ -89,7 +108,7 @@ export function StoryGrid({ stories, now }: { stories: StoryCard[]; now: number 
 }
 
 /** One story per row, for conflict, topic and search pages. */
-export function StoryRows({ stories, now }: { stories: StoryCard[]; now: number }) {
+export function StoryRows({ stories, now, showKind = true }: { stories: StoryCard[]; now: number; showKind?: boolean }) {
   return (
     <ol>
       {stories.map((s) => (
@@ -98,17 +117,47 @@ export function StoryRows({ stories, now }: { stories: StoryCard[]; now: number 
             <When iso={s.publishedAt} now={now} />
           </p>
           <article>
-            <Kicker story={s} />
+            <Kicker story={s} showKind={showKind} />
             <h2 className="mt-1 text-[1.45rem] leading-tight font-bold">
               <Link href={`/stories/${s.slug}`} className="headline-link">
                 {s.title}
               </Link>
             </h2>
             {s.summary && <p className="mt-2 max-w-[68ch] text-ink-2">{s.summary}</p>}
+            {s.author && <Byline story={s} now={now} />}
           </article>
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Picture-first grid for infographics. */
+export function PictureGrid({ stories, now }: { stories: StoryCard[]; now: number }) {
+  return (
+    <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+      {stories.map((s) => (
+        <article key={s.slug} className="border-t border-rule py-4">
+          <Link href={`/stories/${s.slug}`} className="block no-underline">
+            {s.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={smallVersion(s.image)}
+                alt={s.imageAlt ?? ""}
+                loading="lazy"
+                className="aspect-[4/5] w-full border border-rule bg-paper-2 object-cover object-top"
+              />
+            ) : (
+              <div className="aspect-[4/5] w-full border border-rule bg-paper-2" />
+            )}
+            <h3 className="headline-link mt-3 text-[1.15rem] leading-snug font-bold">{s.title}</h3>
+          </Link>
+          <p className="meta mt-1.5">
+            <When iso={s.publishedAt} now={now} />
+          </p>
+        </article>
+      ))}
+    </div>
   );
 }
 

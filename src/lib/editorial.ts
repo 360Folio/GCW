@@ -7,18 +7,38 @@ export type PublishFacts = {
   englishApproved: boolean;
   flaggedClaims: number;
   sourceCount: number;
+  kind?: "news" | "opinion" | "report" | "infographic";
+  /** Opinion pieces: the writer's name in the English text. */
+  englishAuthor?: string | null;
+  hasImage?: boolean;
+  /** Infographics: the English description of the picture. */
+  englishImageAlt?: string | null;
 };
+
+/** What each type of piece is called in the newsroom. */
+export const KIND_LABEL = { news: "News", opinion: "Opinion", report: "Report", infographic: "Infographic" } as const;
 
 /**
  * Reasons a story can't be published yet. Empty means it can go live.
  * Urdu is optional: the story appears in Urdu once that translation is approved.
+ * Opinion pieces skip the claims check and need no sources, but must name
+ * their writer; infographics need their picture and a description of it.
  */
 export function publishBlockers(f: PublishFacts): string[] {
+  const kind = f.kind ?? "news";
   const out: string[] = [];
   if (!f.englishApproved) out.push("Approve the English text.");
-  if (f.flaggedClaims > 0)
-    out.push(`Resolve ${f.flaggedClaims} flagged claim${f.flaggedClaims === 1 ? "" : "s"}.`);
-  if (f.sourceCount < 1) out.push("Add at least one source.");
+  if (kind === "opinion") {
+    if (!f.englishAuthor?.trim()) out.push("Add the writer's name to the English text.");
+  } else {
+    if (f.flaggedClaims > 0)
+      out.push(`Resolve ${f.flaggedClaims} flagged claim${f.flaggedClaims === 1 ? "" : "s"}.`);
+    if (f.sourceCount < 1) out.push("Add at least one source.");
+  }
+  if (kind === "infographic") {
+    if (!f.hasImage) out.push("Upload the infographic picture.");
+    if (!f.englishImageAlt?.trim()) out.push("Describe the picture in the English text (for readers who can't see it).");
+  }
   return out;
 }
 

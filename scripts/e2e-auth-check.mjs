@@ -91,6 +91,10 @@ if (process.env.GCW_TEST_SAMPLE_CONTENT === "1") {
   check("search treats % and _ as plain text", p.html.includes("No results"));
   p = await page("/en/about");
   check("about page", p.status === 200 && p.html.includes("How a story is made"));
+  for (const [path, title] of [["/en/opinion", "Opinion"], ["/en/reports", "Reports"], ["/en/infographics", "Infographics"], ["/ur/opinion", "رائے"]]) {
+    p = await page(path);
+    check(`${path} section page`, p.status === 200 && p.html.includes(title));
+  }
 } else {
   console.log("SKIP  public content checks (set GCW_TEST_SAMPLE_CONTENT=1 after npm run db:seed-sample)");
 }
@@ -136,7 +140,7 @@ check("dashboard opens after the code", html.includes("Welcome,"));
 html = await (await req("/admin")).text();
 check("inbox shows the review queue", html.includes("Review inbox") && html.includes("Waiting for review"));
 html = await (await req("/admin/stories/new")).text();
-check("new story form opens", html.includes("Create draft"));
+check("new story form opens", html.includes("Create draft") && html.includes('name="kind"'));
 for (const [path, text] of [["/admin/conflicts", "Conflicts"], ["/admin/topics", "Add a section"], ["/admin/map", "Map events"], ["/admin/activity", "Signed in"], ["/admin/intake", "Check feeds now"], ["/admin/feeds", "Suggested feeds"], ["/admin/settings", "AI connection"]]) {
   html = await (await req(path)).text();
   check(`${path} opens`, html.includes(text));
@@ -164,6 +168,8 @@ for (let i = 0; i < 7; i++) {
 }
 check("repeated wrong passwords are rate-limited", limited);
 html = await (await req("/admin/stories")).text();
+r = await req("/media/not-an-upload.webp");
+check("/media refuses names that aren't uploads", r.status === 404, String(r.status));
 check("newsroom pages need a login", html.includes("/admin/login") && !html.includes("Fact-check"));
 r = await fetch(BASE + "/api/jobs/fetch-feeds", { method: "POST", headers: { authorization: "Bearer wrong-secret" } });
 check("feed job refuses a wrong secret", r.status === 401, String(r.status));

@@ -15,6 +15,7 @@ import {
   topicTranslations,
   users,
   STORY_STATUS,
+  type StoryKind,
 } from "@/db/schema";
 
 /*
@@ -39,6 +40,7 @@ function storyRows() {
       publishedAt: stories.publishedAt,
       updatedAt: stories.updatedAt,
       createdAt: stories.createdAt,
+      kind: stories.kind,
       scheduled: sql`(${stories.publishedAt} > UTC_TIMESTAMP(3))`.mapWith(flag),
       titleEn: en.title,
       enStatus: en.status,
@@ -77,11 +79,17 @@ function filterWhere(filter: StoryFilter): SQL | undefined {
   }
 }
 
-export async function listStories(filter: StoryFilter = "all", query = "", limit = 100) {
+export async function listStories(filter: StoryFilter = "all", query = "", limit = 100, kind?: StoryKind) {
   const q = query.trim();
   const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   return storyRows()
-    .where(and(filterWhere(filter), q ? or(like(en.title, pattern), like(ur.title, pattern), like(stories.slug, pattern)) : undefined))
+    .where(
+      and(
+        filterWhere(filter),
+        kind ? eq(stories.kind, kind) : undefined,
+        q ? or(like(en.title, pattern), like(ur.title, pattern), like(stories.slug, pattern)) : undefined,
+      ),
+    )
     .orderBy(desc(stories.updatedAt))
     .limit(limit);
 }
@@ -136,6 +144,7 @@ export async function getStoryForEditor(id: string) {
       id: stories.id,
       slug: stories.slug,
       status: stories.status,
+      kind: stories.kind,
       origin: stories.origin,
       conflictId: stories.conflictId,
       topicId: stories.topicId,

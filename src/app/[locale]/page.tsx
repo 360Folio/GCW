@@ -1,11 +1,11 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getFormatter, getLocale, getNow, getTranslations } from "next-intl/server";
-import { LatestList, LeadStory, LinesSkeleton, StoryGrid } from "@/components/story-list";
+import { LatestList, LeadStory, LinesSkeleton, PictureGrid, StoryGrid } from "@/components/story-list";
 import { WorldMap } from "@/components/world-map";
-import type { Locale } from "@/db/schema";
+import type { Locale, StoryKind } from "@/db/schema";
 import { Link } from "@/i18n/navigation";
-import { getConflicts, getLatestStories, getMapEvents } from "@/lib/public-data";
+import { getConflicts, getLatestStories, getMapEvents, getSection } from "@/lib/public-data";
 
 /*
  * Front page. The frame (headings, map box) is prerendered; stories, map
@@ -36,6 +36,17 @@ export default async function HomePage() {
 
       <Suspense fallback={null}>
         <MoreStories />
+      </Suspense>
+
+      {/* The other sections, newest few of each; a strip with nothing in it is left out. */}
+      <Suspense fallback={null}>
+        <SectionStrip section="opinion" kind="opinion" count={3} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <SectionStrip section="reports" kind="report" count={3} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <SectionStrip section="infographics" kind="infographic" count={4} />
       </Suspense>
 
       <section id="conflicts" aria-labelledby="conflicts-title" className="scroll-mt-4 py-7">
@@ -108,6 +119,28 @@ async function MoreStories() {
         {t("more")}
       </h2>
       <StoryGrid stories={more} now={(await getNow()).getTime()} />
+    </section>
+  );
+}
+
+async function SectionStrip({ section, kind, count }: { section: "opinion" | "reports" | "infographics"; kind: StoryKind; count: number }) {
+  await connection();
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations();
+  const list = (await getSection(locale, kind, count)).slice(0, count);
+  if (!list.length) return null;
+  const now = (await getNow()).getTime();
+  return (
+    <section aria-labelledby={`${section}-title`} className="border-b border-rule py-7">
+      <div className="mb-3 flex items-baseline justify-between gap-4 border-b-2 border-ink pb-2">
+        <h2 id={`${section}-title`} className="section-label !mb-0 !border-b-0 !pb-0">
+          {t(`Section.${section}.title`)}
+        </h2>
+        <Link href={`/${section}`} className="meta shrink-0 font-semibold !text-red no-underline hover:underline">
+          {t("Home.seeAll")} {locale === "ur" ? "←" : "→"}
+        </Link>
+      </div>
+      {kind === "infographic" ? <PictureGrid stories={list} now={now} /> : <StoryGrid stories={list} now={now} showKind={false} />}
     </section>
   );
 }

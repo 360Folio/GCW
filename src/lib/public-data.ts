@@ -14,6 +14,7 @@ import {
   topicTranslations,
   type Locale,
   type MapEventKind,
+  type StoryKind,
 } from "@/db/schema";
 
 /*
@@ -42,8 +43,14 @@ const isPublic = (locale: Locale) =>
 
 export type StoryCard = {
   slug: string;
+  kind: StoryKind;
   title: string;
   summary: string | null;
+  /** Opinion pieces: the writer, in this language. */
+  author: string | null;
+  /** Uploaded picture ("/media/…") or null, with what it shows in this language. */
+  image: string | null;
+  imageAlt: string | null;
   publishedAt: string;
   conflict: { slug: string; name: string } | null;
   topic: { slug: string; name: string } | null;
@@ -53,9 +60,13 @@ function cardQuery(locale: Locale) {
   return getDb()
     .select({
       slug: stories.slug,
+      kind: stories.kind,
       publishedAt: stories.publishedAt,
       title: storyTranslations.title,
       summary: storyTranslations.summary,
+      authorName: storyTranslations.authorName,
+      image: stories.featuredImageUrl,
+      imageAlt: storyTranslations.imageAlt,
       conflictSlug: conflicts.slug,
       conflictName: conflictTranslations.name,
       topicSlug: topics.slug,
@@ -80,8 +91,12 @@ type CardRow = Awaited<ReturnType<ReturnType<typeof cardQuery>["execute"]>>[numb
 
 const toCard = (r: CardRow): StoryCard => ({
   slug: r.slug,
+  kind: r.kind,
   title: r.title,
   summary: r.summary,
+  author: r.kind === "opinion" ? r.authorName : null,
+  image: r.image,
+  imageAlt: r.imageAlt,
   publishedAt: (r.publishedAt ?? new Date(0)).toISOString(),
   conflict: r.conflictSlug && r.conflictName ? { slug: r.conflictSlug, name: r.conflictName } : null,
   topic: r.topicSlug && r.topicName ? { slug: r.topicSlug, name: r.topicName } : null,
@@ -98,11 +113,20 @@ async function listCards(locale: Locale, extra: SQL | undefined, limit: number, 
 
 // ---------------------------------------------------------------------------
 
+/** News for the front page; the other types have their own sections. */
 export async function getLatestStories(locale: Locale, limit = 14): Promise<StoryCard[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(TAGS.stories);
-  return listCards(locale, undefined, limit);
+  return listCards(locale, eq(stories.kind, "news"), limit);
+}
+
+/** Opinion, Reports or Infographics, newest first. */
+export async function getSection(locale: Locale, kind: StoryKind, limit = 60): Promise<StoryCard[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(TAGS.stories);
+  return listCards(locale, eq(stories.kind, kind), limit);
 }
 
 export type ConflictSummary = {
@@ -205,6 +229,8 @@ export async function getTopicPage(locale: Locale, slug: string) {
 
 export type StoryPage = StoryCard & {
   body: string;
+  authorBio: string | null;
+  imageCredit: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
   updatedAt: string;
@@ -227,6 +253,8 @@ export async function getStory(locale: Locale, slug: string): Promise<StoryPage 
     .select({
       id: stories.id,
       body: storyTranslations.body,
+      authorBio: storyTranslations.authorBio,
+      imageCredit: stories.featuredImageCredit,
       seoTitle: storyTranslations.seoTitle,
       seoDescription: storyTranslations.seoDescription,
       updatedAt: storyTranslations.updatedAt,
@@ -263,6 +291,8 @@ export async function getStory(locale: Locale, slug: string): Promise<StoryPage 
   return {
     ...toCard(row),
     body: full.body,
+    authorBio: row.kind === "opinion" ? full.authorBio : null,
+    imageCredit: row.image ? full.imageCredit : null,
     seoTitle: full.seoTitle,
     seoDescription: full.seoDescription,
     updatedAt: full.updatedAt.toISOString(),

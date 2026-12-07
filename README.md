@@ -63,6 +63,11 @@ To upload by zip instead of GitHub: `.\scripts\package-release.ps1`.
 
 Health check: `/api/health`.
 
+Uploaded pictures (infographics and story images) are saved in `MEDIA_DIR`. Set it to a
+folder **outside** the app folder, e.g. `/home/USER/gcw-media`, so a redeploy doesn't
+delete them, and include that folder in backups. Without it they go to `data/media`
+inside the app folder (fine for testing only).
+
 Feeds are checked when the editor presses **Check feeds now** in Incoming, and by a
 cron job (hPanel > Advanced > Cron Jobs), for example hourly:
 

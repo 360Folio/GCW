@@ -23,14 +23,16 @@ const nextConfig: NextConfig = {
   // root layouts, so no single layout can provide it).
   experimental: {
     globalNotFound: true,
-    // In a GitHub Codespace the browser is at *.app.github.dev but the port
-    // forwarder reports the request as localhost:3000 (or the other way
-    // round), so the editor's save/publish forms would be refused as
-    // cross-site. GitHub sets CODESPACES=true there; the live site never
-    // gets these entries.
-    ...(process.env.CODESPACES === "true" && {
-      serverActions: { allowedOrigins: ["*.app.github.dev", "localhost:3000"] },
-    }),
+    serverActions: {
+      // Picture uploads in the editor (src/lib/media.ts allows 10 MB).
+      bodySizeLimit: "11mb",
+      // In a GitHub Codespace the browser is at *.app.github.dev but the port
+      // forwarder reports the request as localhost:3000 (or the other way
+      // round), so the editor's save/publish forms would be refused as
+      // cross-site. GitHub sets CODESPACES=true there; the live site never
+      // gets these entries.
+      ...(process.env.CODESPACES === "true" && { allowedOrigins: ["*.app.github.dev", "localhost:3000"] }),
+    },
   },
   // Lets the dev server be opened through a GitHub Codespaces forwarded URL.
   allowedDevOrigins: ["*.app.github.dev"],

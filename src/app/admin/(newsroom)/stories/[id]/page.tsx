@@ -6,19 +6,23 @@ import {
   addSource,
   changeStoryStatus,
   deleteStory,
+  removeStoryImage,
   setTranslationStatus,
   translateUrduWithAi,
   updateClaim,
   updateSource,
   updateStorySettings,
+  uploadStoryImage,
 } from "@/app/admin/actions/stories";
 import { CLAIM_KIND } from "@/db/schema";
 import { getStoryForEditor, taxonomyOptions, type StoryEditorData } from "@/lib/admin-data";
 import { requireAdmin } from "@/lib/admin-session";
-import { hostOf, publishBlockers, toUtcInput, utcLabel, wordCount } from "@/lib/editorial";
+import { hostOf, KIND_LABEL, publishBlockers, toUtcInput, utcLabel, wordCount } from "@/lib/editorial";
+import { smallVersion } from "@/lib/media-url";
 import { ActionForm } from "../../../_ui/action-form";
 import { ActivityList } from "../../../_ui/activity-list";
-import { TaxonomySelects } from "../../../_ui/story-fields";
+import { ImageInput } from "../../../_ui/image-input";
+import { KindSelect, TaxonomySelects } from "../../../_ui/story-fields";
 import { Badge, btn, btnDanger, btnPrimary, Card, ConfirmDelete, Empty, Field, input, PageTitle, StoryStatus } from "../../../_ui/ui";
 
 export const metadata: Metadata = { title: "Edit story" };
@@ -57,6 +61,7 @@ export default async function StoryEditorPage({ params, searchParams }: PageProp
           </>
         }
       >
+        {story.kind !== "news" ? <span className="me-2 align-middle text-base font-medium text-neutral-500">{KIND_LABEL[story.kind]}:</span> : null}
         {en?.title ?? ur?.title ?? story.slug}
       </PageTitle>
 
@@ -74,23 +79,19 @@ export default async function StoryEditorPage({ params, searchParams }: PageProp
         <div className="min-w-0 space-y-6">
           <Publishing data={data} />
           <Texts data={data} />
-          <Claims data={data} />
+          {story.kind === "infographic" ? <Picture data={data} /> : null}
+          {story.kind === "opinion" ? null : <Claims data={data} />}
           <Sources data={data} />
         </div>
 
         <aside className="space-y-6">
           <Card title="Settings">
             <ActionForm action={updateStorySettings.bind(null, story.id)} className="space-y-4">
+              <KindSelect kind={story.kind} />
               <Field label="Web address" hint={`/en/stories/${story.slug}`}>
                 <input name="slug" defaultValue={story.slug} required maxLength={160} pattern="[a-z0-9]+(-[a-z0-9]+)*" className={input} />
               </Field>
               <TaxonomySelects options={options} conflictId={story.conflictId} topicId={story.topicId} />
-              <Field label="Image address" hint="Optional. A licensed image (https://…).">
-                <input name="featuredImageUrl" type="url" defaultValue={story.featuredImageUrl ?? ""} className={input} />
-              </Field>
-              <Field label="Image credit">
-                <input name="featuredImageCredit" defaultValue={story.featuredImageCredit ?? ""} maxLength={255} className={input} />
-              </Field>
               <button className={btn}>Save settings</button>
             </ActionForm>
             <dl className="mt-4 space-y-1 border-t border-neutral-100 pt-3 text-xs text-neutral-500">
@@ -99,6 +100,8 @@ export default async function StoryEditorPage({ params, searchParams }: PageProp
               {story.approvedByName ? <div>Published by: {story.approvedByName}</div> : null}
             </dl>
           </Card>
+
+          {story.kind !== "infographic" ? <Picture data={data} /> : null}
 
           <Card
             id="map-events"
@@ -163,7 +166,16 @@ function Check({ ok, children, optional = false }: { ok: boolean; children: Reac
 function Publishing({ data }: { data: StoryEditorData }) {
   const { story, en, ur } = data;
   const flagged = data.claims.filter((c) => c.status === "flagged").length;
-  const blockers = publishBlockers({ englishApproved: en?.status === "approved", flaggedClaims: flagged, sourceCount: data.sources.length });
+  const blockers = publishBlockers({
+    englishApproved: en?.status === "approved",
+    flaggedClaims: flagged,
+    sourceCount: data.sources.length,
+    kind: story.kind,
+    englishAuthor: en?.authorName,
+    hasImage: !!story.featuredImageUrl,
+    englishImageAlt: en?.imageAlt,
+  });
+  const opinion = story.kind === "opinion";
   const action = changeStoryStatus.bind(null, story.id);
   const live = story.status === "published";
 
@@ -171,17 +183,41 @@ function Publishing({ data }: { data: StoryEditorData }) {
     <Card id="publish" title={<span className="flex items-center gap-2">Publishing <StoryStatus status={story.status} scheduled={story.scheduled} /></span>}>
       <ul className="mb-4 space-y-1 text-sm">
         <Check ok={en?.status === "approved"}>English text approved</Check>
-        <Check ok={flagged === 0}>
-          {flagged ? (
-            <a href="#claims" className="underline">
-              {flagged} flagged claim{flagged === 1 ? "" : "s"} to resolve
-            </a>
+        {opinion ? (
+          <Check ok={!!en?.authorName?.trim()}>
+            {en?.authorName?.trim() ? `Writer: ${en.authorName}` : "Add the writer’s name to the English text"}
+          </Check>
+        ) : (
+          <Check ok={flagged === 0}>
+            {flagged ? (
+              <a href="#claims" className="underline">
+                {flagged} flagged claim{flagged === 1 ? "" : "s"} to resolve
+              </a>
+            ) : (
+              "No flagged claims"
+            )}
+          </Check>
+        )}
+        {story.kind === "infographic" ? (
+          <>
+            <Check ok={!!story.featuredImageUrl}>
+              {story.featuredImageUrl ? "Picture uploaded" : <a href="#picture" className="underline">Upload the infographic picture</a>}
+            </Check>
+            <Check ok={!!en?.imageAlt?.trim()}>
+              {en?.imageAlt?.trim() ? "Picture described in English" : "Describe the picture in the English text"}
+            </Check>
+          </>
+        ) : null}
+        <Check ok={data.sources.length > 0} optional={opinion}>
+          {data.sources.length ? (
+            `${data.sources.length} source${data.sources.length === 1 ? "" : "s"}`
+          ) : opinion ? (
+            "No sources (optional for an opinion)"
           ) : (
-            "No flagged claims"
+            <a href="#sources" className="underline">
+              Add at least one source
+            </a>
           )}
-        </Check>
-        <Check ok={data.sources.length > 0}>
-          {data.sources.length ? `${data.sources.length} source${data.sources.length === 1 ? "" : "s"}` : <a href="#sources" className="underline">Add at least one source</a>}
         </Check>
         <Check ok={ur?.status === "approved"} optional>
           Urdu text approved {ur?.status === "approved" ? "" : "(optional: the story shows in Urdu once it is)"}
@@ -228,6 +264,43 @@ function Publishing({ data }: { data: StoryEditorData }) {
           </>
         )}
       </ActionForm>
+    </Card>
+  );
+}
+
+function Picture({ data }: { data: StoryEditorData }) {
+  const { story } = data;
+  const image = story.featuredImageUrl;
+  const infographic = story.kind === "infographic";
+  return (
+    <Card id="picture" title={infographic ? "Infographic picture" : "Picture"}>
+      {image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={smallVersion(image)} alt="" className="mb-3 max-h-80 w-auto rounded border border-neutral-200 bg-neutral-50" />
+      ) : (
+        <p className="mb-3 text-sm text-neutral-600">
+          {infographic
+            ? "Upload the infographic as a JPG, PNG or WebP, at least 1,200 pixels wide so its text stays readable. 10 MB at most."
+            : "Optional. Shown at the top of the story. JPG, PNG or WebP, 10 MB at most. Use only pictures you have the right to publish."}
+        </p>
+      )}
+      <ActionForm action={uploadStoryImage.bind(null, story.id)} pendingText="Uploading…" className="space-y-3">
+        <Field label={image ? "Replace with" : "Picture file"}>
+          <ImageInput className={`${input} file:me-3 file:rounded file:border-0 file:bg-neutral-100 file:px-3 file:py-1`} />
+        </Field>
+        <Field label="Credit" hint="Who made it or owns it, e.g. “GCW graphics desk” or “Photo: UNHCR”.">
+          <input name="featuredImageCredit" defaultValue={story.featuredImageCredit ?? ""} maxLength={255} className={input} />
+        </Field>
+        <button className={btn}>{image ? "Save" : "Upload"}</button>
+      </ActionForm>
+      {image ? (
+        <ActionForm action={removeStoryImage.bind(null, story.id)} className="mt-3 border-t border-neutral-100 pt-3">
+          <button className={btnDanger}>Remove picture</button>
+        </ActionForm>
+      ) : null}
+      <p className="mt-3 text-xs text-neutral-500">
+        {infographic ? "Describe what the picture shows in each language’s text editor (required in English)." : "Add a short description of the picture in each language’s text editor."}
+      </p>
     </Card>
   );
 }
@@ -313,7 +386,7 @@ function Texts({ data }: { data: StoryEditorData }) {
   );
 }
 
-const KIND_LABEL: Record<string, string> = { name: "Name", title: "Title or role", date: "Date", figure: "Figure", place: "Place", other: "Other" };
+const CLAIM_LABEL: Record<string, string> = { name: "Name", title: "Title or role", date: "Date", figure: "Figure", place: "Place", other: "Other" };
 const CLAIM_BADGE = {
   flagged: <Badge tone="red">Flagged</Badge>,
   supported: <Badge tone="green">Backed by source</Badge>,
@@ -350,7 +423,7 @@ function Claims({ data }: { data: StoryEditorData }) {
             <li key={c.id} className={`rounded-md border p-3 ${c.status === "flagged" ? "border-red-300 bg-red-50/40" : "border-neutral-200"}`}>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 {CLAIM_BADGE[c.status]}
-                <span className="text-neutral-500">{KIND_LABEL[c.kind]}</span>
+                <span className="text-neutral-500">{CLAIM_LABEL[c.kind]}</span>
                 {c.sourceId && sourceIndex.has(c.sourceId) ? <span className="text-neutral-500">· source {sourceIndex.get(c.sourceId)}</span> : null}
                 {c.resolvedByName ? <span className="text-neutral-500">· checked by {c.resolvedByName}</span> : null}
               </div>
@@ -400,7 +473,7 @@ function Claims({ data }: { data: StoryEditorData }) {
             <select name="kind" defaultValue="other" className={input}>
               {CLAIM_KIND.map((k) => (
                 <option key={k} value={k}>
-                  {KIND_LABEL[k]}
+                  {CLAIM_LABEL[k]}
                 </option>
               ))}
             </select>

@@ -13,7 +13,10 @@
     "conflicts": "Conflicts",
     "map": "Map",
     "search": "Search",
-    "about": "About"
+    "about": "About",
+    "opinion": "Opinion",
+    "reports": "Reports",
+    "infographics": "Infographics"
   },
   "Footer": {
     "label": "More",
@@ -26,7 +29,8 @@
     "more": "More stories",
     "conflicts": "Conflicts we follow",
     "emptyTitle": "The first stories are on their way.",
-    "emptyBody": "New reporting will appear here as soon as the editor approves it."
+    "emptyBody": "New reporting will appear here as soon as the editor approves it.",
+    "seeAll": "See all"
   },
   "Map": {
     "kicker": "The map",
@@ -71,7 +75,12 @@
     "checkedNone": "This story makes no checkable factual claims beyond its sources.",
     "sources": "Sources",
     "noSources": "No sources are listed for this story.",
-    "correction": "Spotted a mistake? <link>Tell us</link> and we will correct it."
+    "correction": "Spotted a mistake? <link>Tell us</link> and we will correct it.",
+    "by": "By {name}",
+    "opinionNote": "Opinion pieces are the views of their writers, not those of Global Conflict Watch.",
+    "opinionChecked": "This is an opinion piece. Its argument is the writer’s own; any sources the writer relies on are listed at the end.",
+    "openFull": "Open the full-size picture",
+    "credit": "Credit: {credit}"
   },
   "Conflict": {
     "status": {
@@ -132,5 +141,28 @@
     "body": "We couldn't find that page. It may have moved, or the address may be wrong.",
     "home": "Go to the front page",
     "search": "Search the stories"
+  },
+  "Kind": {
+    "news": "News",
+    "opinion": "Opinion",
+    "report": "Report",
+    "infographic": "Infographic"
+  },
+  "Section": {
+    "opinion": {
+      "title": "Opinion",
+      "intro": "Arguments and analysis from named writers. Their views are their own.",
+      "empty": "No opinion pieces yet."
+    },
+    "reports": {
+      "title": "Reports",
+      "intro": "Longer reporting and analysis, checked against its sources.",
+      "empty": "No reports yet."
+    },
+    "infographics": {
+      "title": "Infographics",
+      "intro": "Conflicts explained in pictures, with the figures checked against their sources.",
+      "empty": "No infographics yet."
+    }
   }
 }

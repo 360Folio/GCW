@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { StoryRow } from "@/lib/admin-data";
-import { utcLabel } from "@/lib/editorial";
+import { KIND_LABEL, utcLabel } from "@/lib/editorial";
 import { Badge, Empty, StoryStatus, TranslationStatus } from "./ui";
 
 export function StoryTable({ rows, empty }: { rows: StoryRow[]; empty: string }) {
@@ -24,6 +24,7 @@ export function StoryTable({ rows, empty }: { rows: StoryRow[]; empty: string })
                   {r.titleEn ?? r.titleUr ?? r.slug}
                 </Link>
                 <div className="mt-0.5 text-xs text-neutral-500">
+                  {r.kind !== "news" ? <span className="font-semibold text-neutral-700">{KIND_LABEL[r.kind]} · </span> : null}
                   {r.conflictName ? `${r.conflictName} · ` : ""}
                   {r.origin === "ai" ? "AI draft" : "Written by editor"}
                 </div>
@@ -37,8 +38,14 @@ export function StoryTable({ rows, empty }: { rows: StoryRow[]; empty: string })
               </td>
               <td className="px-2 py-3">
                 <div className="flex flex-wrap gap-1">
-                  {r.flagged ? <Badge tone="red">{r.flagged} flagged</Badge> : <Badge tone="green">No flags</Badge>}
-                  <Badge tone={r.sourceCount ? "grey" : "red"}>
+                  {r.kind === "opinion" ? (
+                    <Badge>No claims check</Badge>
+                  ) : r.flagged ? (
+                    <Badge tone="red">{r.flagged} flagged</Badge>
+                  ) : (
+                    <Badge tone="green">No flags</Badge>
+                  )}
+                  <Badge tone={r.sourceCount || r.kind === "opinion" ? "grey" : "red"}>
                     {r.sourceCount} source{r.sourceCount === 1 ? "" : "s"}
                   </Badge>
                 </div>

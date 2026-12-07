@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { and, count, eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
-import { claims, CLAIM_KIND, LOCALES, sources, stories, storyTranslations, type Locale } from "@/db/schema";
+import { claims, CLAIM_KIND, LOCALES, sources, stories, STORY_KIND, storyTranslations, type Locale, type StoryKind } from "@/db/schema";
 import {
   checked,
   done,
@@ -18,7 +18,8 @@ import {
 } from "@/lib/admin-guard";
 import { explainAiError } from "@/lib/ai/config";
 import { translateStoryToUrdu, TranslateProblem } from "@/lib/ai/translate";
-import { isHttpUrl, parseUtcInput, publishBlockers, slugify, SLUG_PATTERN } from "@/lib/editorial";
+import { isHttpUrl, KIND_LABEL, parseUtcInput, publishBlockers, slugify, SLUG_PATTERN } from "@/lib/editorial";
+import { deleteImage, MediaProblem, saveImage } from "@/lib/media";
 
 /*
  * Everything the editor does to a story. Each action checks the login, writes
@@ -38,24 +39,49 @@ const isLive = (s: StoryRow) => s.status === "published";
 
 async function publishFacts(storyId: string) {
   const db = getDb();
-  const [[enRow], [flagged], [srcs]] = await Promise.all([
+  const [[enRow], [flagged], [srcs], [story]] = await Promise.all([
     db
-      .select({ status: storyTranslations.status })
+      .select({ status: storyTranslations.status, authorName: storyTranslations.authorName, imageAlt: storyTranslations.imageAlt })
       .from(storyTranslations)
       .where(and(eq(storyTranslations.storyId, storyId), eq(storyTranslations.locale, "en"))),
     db.select({ n: count() }).from(claims).where(and(eq(claims.storyId, storyId), eq(claims.status, "flagged"))),
     db.select({ n: count() }).from(sources).where(eq(sources.storyId, storyId)),
+    db.select({ kind: stories.kind, image: stories.featuredImageUrl }).from(stories).where(eq(stories.id, storyId)),
   ]);
-  return { englishApproved: enRow?.status === "approved", flaggedClaims: flagged.n, sourceCount: srcs.n };
+  return {
+    englishApproved: enRow?.status === "approved",
+    flaggedClaims: flagged.n,
+    sourceCount: srcs.n,
+    kind: story?.kind ?? "news",
+    englishAuthor: enRow?.authorName,
+    hasImage: !!story?.image,
+    englishImageAlt: enRow?.imageAlt,
+  };
 }
 
 /** A live story with a new flagged claim comes off the site until it's fixed. */
 async function pullIfFlagged(story: StoryRow): Promise<boolean> {
-  if (!isLive(story)) return false;
+  if (!isLive(story) || story.kind === "opinion") return false; // opinions don't wait on the claims check
   const facts = await publishFacts(story.id);
   if (facts.flaggedClaims === 0) return false;
   await getDb().update(stories).set({ status: "in_review" }).where(eq(stories.id, story.id));
   return true;
+}
+
+const readKind = (fd: FormData): StoryKind | null => {
+  const v = text(fd, "kind") || "news";
+  return (STORY_KIND as readonly string[]).includes(v) ? (v as StoryKind) : null;
+};
+
+/** The writer's name and bio (opinion pieces) and the picture description, in one language. */
+function readExtras(fd: FormData): { authorName: string | null; authorBio: string | null; imageAlt: string | null } | ActionResult {
+  const authorName = optional(fd, "authorName");
+  const authorBio = optional(fd, "authorBio");
+  const imageAlt = optional(fd, "imageAlt");
+  if (authorName && authorName.length > 120) return fail("The writer's name is too long (120 characters at most).");
+  if (authorBio && authorBio.length > 300) return fail("The writer's bio is too long (300 characters at most).");
+  if (imageAlt && imageAlt.length > 1000) return fail("The picture description is too long (1,000 characters at most).");
+  return { authorName, authorBio, imageAlt };
 }
 
 function readSlug(fd: FormData, fallbackTitle: string): string | ActionResult {
@@ -77,6 +103,10 @@ export async function createStory(fd: FormData): Promise<ActionResult> {
   if (title.length > 300) return fail("The headline is too long (300 characters at most).");
   const slug = readSlug(fd, title);
   if (typeof slug !== "string") return slug;
+  const kind = readKind(fd);
+  if (!kind) return fail("Choose what kind of piece this is.");
+  const extras = readExtras(fd);
+  if ("ok" in extras) return extras;
 
   const id = randomUUID();
   try {
@@ -85,6 +115,7 @@ export async function createStory(fd: FormData): Promise<ActionResult> {
         id,
         slug,
         status: "draft",
+        kind,
         origin: "editor",
         conflictId: optional(fd, "conflictId"),
         topicId: optional(fd, "topicId"),
@@ -95,6 +126,7 @@ export async function createStory(fd: FormData): Promise<ActionResult> {
         title,
         summary: optional(fd, "summary"),
         body,
+        ...extras,
         status: "draft",
         source: "editor",
       });
@@ -103,7 +135,7 @@ export async function createStory(fd: FormData): Promise<ActionResult> {
     if (isDuplicate(error)) return fail(`Another story already uses the address “${slug}”.`);
     throw error;
   }
-  await log({ action: "story.create", entityType: "story", entityId: id, details: { slug, by: session.user.email } });
+  await log({ action: "story.create", entityType: "story", entityId: id, details: { slug, kind, by: session.user.email } });
   redirect(`/admin/stories/${id}`);
 }
 
@@ -113,8 +145,8 @@ export async function updateStorySettings(id: string, fd: FormData): Promise<Act
   if (!story) return fail("This story no longer exists.");
   const slug = readSlug(fd, "");
   if (typeof slug !== "string") return slug;
-  const image = optional(fd, "featuredImageUrl");
-  if (image && !isHttpUrl(image)) return fail("The image address must start with https://");
+  const kind = readKind(fd);
+  if (!kind) return fail("Choose what kind of piece this is.");
 
   try {
     await getDb()
@@ -123,8 +155,7 @@ export async function updateStorySettings(id: string, fd: FormData): Promise<Act
         slug,
         conflictId: optional(fd, "conflictId"),
         topicId: optional(fd, "topicId"),
-        featuredImageUrl: image,
-        featuredImageCredit: optional(fd, "featuredImageCredit"),
+        kind,
       })
       .where(eq(stories.id, id));
   } catch (error) {
@@ -135,10 +166,62 @@ export async function updateStorySettings(id: string, fd: FormData): Promise<Act
     action: "story.update",
     entityType: "story",
     entityId: id,
-    details: slug !== story.slug ? { slug, previousSlug: story.slug } : undefined,
+    details: {
+      ...(slug !== story.slug ? { slug, previousSlug: story.slug } : {}),
+      ...(kind !== story.kind ? { kind, previousKind: story.kind } : {}),
+    },
   });
   refreshPublic({ slugs: [story.slug, slug], taxonomy: true });
+  // A live piece moved to a type with stricter rules comes off the site until they are met.
+  if (isLive(story) && kind !== story.kind) {
+    const blockers = publishBlockers(await publishFacts(id));
+    if (blockers.length) {
+      await getDb().update(stories).set({ status: "in_review" }).where(eq(stories.id, id));
+      return done(`Saved as ${KIND_LABEL[kind]}. Taken off the site until: ${blockers.join(" ")}`);
+    }
+  }
   return done(slug !== story.slug && isLive(story) ? "Saved. The old address no longer works." : "Saved.");
+}
+
+// ---------------------------------------------------------------------------
+// Picture (required for infographics, optional for the rest)
+
+export async function uploadStoryImage(id: string, fd: FormData): Promise<ActionResult> {
+  const { log } = await guard();
+  const story = await loadStory(id);
+  if (!story) return fail("This story no longer exists.");
+  const file = fd.get("image");
+  const credit = optional(fd, "featuredImageCredit");
+  if (credit && credit.length > 255) return fail("The credit is too long (255 characters at most).");
+
+  let url = story.featuredImageUrl;
+  if (file instanceof File && file.size > 0) {
+    try {
+      url = await saveImage(file);
+    } catch (error) {
+      if (error instanceof MediaProblem) return fail(error.message);
+      throw error;
+    }
+  } else if (!story.featuredImageUrl) {
+    return fail("Choose a picture to upload.");
+  }
+  await getDb().update(stories).set({ featuredImageUrl: url, featuredImageCredit: credit }).where(eq(stories.id, id));
+  if (url !== story.featuredImageUrl) await deleteImage(story.featuredImageUrl);
+  await log({ action: "story.image", entityType: "story", entityId: id, details: { replaced: url !== story.featuredImageUrl } });
+  refreshPublic({ slugs: [story.slug] });
+  return done(url !== story.featuredImageUrl ? "Picture uploaded." : "Credit saved.");
+}
+
+export async function removeStoryImage(id: string): Promise<ActionResult> {
+  const { log } = await guard();
+  const story = await loadStory(id);
+  if (!story) return fail("This story no longer exists.");
+  if (isLive(story) && story.kind === "infographic") return fail("Unpublish the infographic first, or upload a new picture to replace this one.");
+  await getDb().update(stories).set({ featuredImageUrl: null, featuredImageCredit: null }).where(eq(stories.id, id));
+  await deleteImage(story.featuredImageUrl);
+  await log({ action: "story.image.remove", entityType: "story", entityId: id });
+  refreshPublic({ slugs: [story.slug] });
+  return done("Picture removed.");
 }
 
 // ---------------------------------------------------------------------------
@@ -162,12 +245,15 @@ export async function saveTranslation(id: string, lang: string, fd: FormData): P
   const seoDescription = optional(fd, "seoDescription");
   if (seoTitle && seoTitle.length > 300) return fail("The search title is too long (300 characters at most).");
   if (seoDescription && seoDescription.length > 500) return fail("The search description is too long (500 characters at most).");
+  const extras = readExtras(fd);
+  if ("ok" in extras) return extras;
 
   const approve = fd.get("intent") === "approve";
   const values = {
     title,
     summary: optional(fd, "summary"),
     body,
+    ...extras,
     seoTitle,
     seoDescription,
     status: approve ? ("approved" as const) : ("draft" as const),
@@ -303,6 +389,7 @@ export async function deleteStory(id: string, fd: FormData): Promise<ActionResul
   const story = await loadStory(id);
   if (!story) redirect("/admin/stories");
   await getDb().delete(stories).where(eq(stories.id, id)); // sources, claims and text go with it
+  await deleteImage(story.featuredImageUrl);
   await log({ action: "story.delete", entityType: "story", entityId: id, details: { slug: story.slug, status: story.status } });
   refreshPublic({ slugs: [story.slug], map: true });
   redirect("/admin/stories");
